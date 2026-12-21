@@ -27,14 +27,18 @@
     .pill.active { background: #2c3e50; color: #fff; }
     .btn { display: block; background: #2c3e50; color: #fff; padding: 14px; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; border: none; width: 100%; box-sizing: border-box; margin-bottom: 9px; }
     .btn-sec { background: #fff; color: #2c3e50; border: 2px solid #2c3e50; }
+    .btn-both { background: #27ae60; }
+    .btn-del { background: #fff; color: #c0392b; border: 2px solid #c0392b; }
     .btn-save { background: #27ae60; margin-bottom: 8px; display: none; }
     .btn-retry { background: #e67e22; display: none; }
     input[type="file"] { display: none; }
     #status { margin: 8px 0 10px 0; font-size: 0.92rem; line-height: 1.4; }
     .warn-box { background: #fff3cd; border: 1.5px solid #e67e22; color: #7a4900; padding: 10px; border-radius: 8px; font-weight: 600; }
-    #previewArea { margin: 8px 0 10px 0; display: none; }
+    #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; }
+    #offlineArea { margin: 8px 0 10px 0; display: none; }
     .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px 0; }
-    #previewList img { max-width: 100%; max-height: 180px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); margin: 4px; }
+    #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); margin: 4px; }
   </style>
 </head>
 <body>
@@ -66,19 +70,32 @@
     <button type="button" class="pill" data-f="sepia(0.75) contrast(1.15)" data-o="wanted" onclick="pickFilter(this)">🤠 Wanted</button>
     <button type="button" class="pill" data-f="saturate(1.25) contrast(1.1)" data-o="vegas" onclick="pickFilter(this)">🎰 Jackpot</button>
   </div>
+
   <div id="status"></div>
-    <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="enqueueFiles(this.files, true); this.value='';"></label>
-  <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueFiles(this.files, false); this.value='';"></label>
-  <div id="previewArea">
-    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveBatchToRoll()">📲 Save to Camera Roll</button>
+
+  <div id="reviewBox">
+    <img id="reviewImg" alt="Photo Preview">
+    <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
+    <button type="button" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
+    <button type="button" class="btn btn-del" style="margin-bottom:0;" onclick="discardReview()">🗑️ Delete</button>
+  </div>
+
+  <div id="mainBtns">
+    <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';"></label>
+    <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
+  </div>
+
+  <div id="offlineArea">
+    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveOfflineBatch()">📲 Save Queued Photos to Camera Roll</button>
     <div id="holdTip" class="hold-tip"></div>
-    <div id="previewList"></div>
+    <div id="offlineList"></div>
   </div>
   <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
+
   <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
+    const SCRIPT_URL = 'https://google.com';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
-    let curF = 'none', curO = 'none', lastCamItem = null, deferredPrompt = null;
+    let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
     let queue = [], failed = [], activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
     const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -88,9 +105,7 @@
     }
 
     const installBtn = document.getElementById('installBtn');
-    if (!isStandalone) {
-      installBtn.style.display = 'block';
-    }
+    if (!isStandalone) installBtn.style.display = 'block';
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
@@ -124,30 +139,29 @@
     try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
 
     function openVault() {
-      return new Promise((res, rej) => {
-        const req = indexedDB.open('JSWeddingVault', 1);
-        req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
-        req.onsuccess = () => res(req.result);
-        req.onerror = () => rej(req.error);
-      });
-    }
-    async function saveToVault(item) {
-      try {
-        const db = await openVault();
-        const tx = db.transaction('photos', 'readwrite');
-        tx.objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
-      } catch (e) {}
-    }
-    async function removeFromVault(id) {
-      try {
-        const db = await openVault();
-        const tx = db.transaction('photos', 'readwrite');
-        tx.objectStore('photos').delete(id);
-      } catch (e) {}
-    }
-    async function loadVaultOnBoot() {
-      try {
-        const db = await openVault();
+      return new Promise((res, rej) => {const req = indexedDB.open('JSWeddingVault', 1);
+req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
+req.onsuccess = () => res(req.result);
+req.onerror = () => rej(req.error);
+});
+}
+async function saveToVault(item) {
+try {
+const db = await openVault();
+const tx = db.transaction('photos', 'readwrite');
+tx.objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
+} catch (e) {}
+}
+async function removeFromVault(id) {
+try {
+const db = await openVault();
+const tx = db.transaction('photos', 'readwrite');
+tx.objectStore('photos').delete(id);
+} catch (e) {}
+}
+async function loadVaultOnBoot() {
+try {
+const db = await openVault();
 const tx = db.transaction('photos', 'readonly');
 const req = tx.objectStore('photos').getAll();
 req.onsuccess = () => {
@@ -171,13 +185,62 @@ function pickFilter(btn) {
 document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
 btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
 }
-function enqueueFiles(files, isCam) {
+async function previewCaptured(files) {
+if (!files.length) return;
+const file = files[0];
+const ovl = curO !== 'none' ? curO : 'stamp';
+const st = document.getElementById('status');
+st.className = '';
+st.innerHTML = '✨ Preparing preview...';
+const dataUrl = await drawPhoto(file, curF, ovl);
+const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
+const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
+const fName = guest + 'photo' + Date.now() + '.jpg';
+pendingReview = {
+id: id,
+dataUrl: dataUrl,
+fName: fName,
+mimeType: 'image/jpeg',
+isCam: true,
+fileObj: buildFileObj(dataUrl, fName)
+};
+st.innerHTML = '';
+document.getElementById('reviewImg').src = dataUrl;
+document.getElementById('reviewBox').style.display = 'block';
+document.getElementById('mainBtns').style.display = 'none';
+}
+async function confirmReview(alsoSaveToPhone) {
+if (!pendingReview) return;
+const item = pendingReview;
+pendingReview = null;
+document.getElementById('reviewBox').style.display = 'none';
+document.getElementById('mainBtns').style.display = 'block';
+if (alsoSaveToPhone) {
+await saveFilesToDevice([item]);
+}
+if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+totalQueued++;
+await saveToVault(item);
+queue.push(item);
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+function discardReview() {
+pendingReview = null;
+document.getElementById('reviewBox').style.display = 'none';
+document.getElementById('mainBtns').style.display = 'block';
+const st = document.getElementById('status');
+st.className = '';
+st.innerHTML = '🗑️ Photo deleted.';
+setTimeout(() => { if (st.innerHTML === '🗑️ Photo deleted.') refreshStatus(); }, 2000);
+}
+function enqueueGallery(files) {
 if (!files.length) return;
 if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-const ovl = curO !== 'none' ? curO : (isCam ? 'stamp' : 'none');
 Array.from(files).forEach((file, idx) => {
 const id = Date.now() + '' + Math.random().toString(36).slice(2, 7) + '' + idx;
-queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: isCam, f: curF, o: ovl, seq: ++totalQueued + '_' + idx });
+queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, f: curF, o: curO, seq: ++totalQueued + '_' + idx });
 });
 document.getElementById('retryBtn').style.display = 'none';
 refreshStatus();
@@ -192,47 +255,40 @@ document.getElementById('retryBtn').style.display = 'none';
 refreshStatus();
 while (activeWorkers < 3 && queue.length > 0) spawnWorker();
 }
-function renderPreviews(itemsToShow) {
-const list = document.getElementById('previewList');
-list.innerHTML = '';
-itemsToShow.forEach(it => {
-if (!it || !it.dataUrl) return;
-const img = document.createElement('img');
-img.src = it.dataUrl;
-list.appendChild(img);
-});
-if (itemsToShow.length > 0) document.getElementById('previewArea').style.display = 'block';
-}
 function refreshStatus() {
 const st = document.getElementById('status');
+const offArea = document.getElementById('offlineArea');
+const offList = document.getElementById('offlineList');
 const saveBtn = document.getElementById('saveAllBtn');
 const holdTip = document.getElementById('holdTip');
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (failedCam.length > 0) {
+offArea.style.display = 'block';
 saveBtn.style.display = 'block';
 saveBtn.textContent = failedCam.length > 1
-? '📲 Save All (' + failedCam.length + ') Photos to Camera Roll'
-: '📲 Save Photo to Camera Roll';
-holdTip.textContent = 'Saved safely in app! Tap above → Save Image (or press & hold)';
-renderPreviews(failedCam);
-} else if (lastCamItem) {
-saveBtn.style.display = 'block';
-saveBtn.textContent = '📲 Save to Camera Roll';
+? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone'
+: '📲 Save Queued Photo to Phone';
 holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
-renderPreviews([lastCamItem]);
+offList.innerHTML = '';
+failedCam.forEach(it => {
+const img = document.createElement('img');
+img.src = it.dataUrl;
+offList.appendChild(img);
+});
 } else {
+offArea.style.display = 'none';
 saveBtn.style.display = 'none';
 }
 if (activeWorkers > 0 || queue.length > 0) {
 st.className = '';
-st.innerHTML = '⚡ Uploading ' + totalDone + ' of ' + totalQueued + ' in background... (keep snapping!)';
+st.innerHTML = '⚡ Uploading ' + totalDone + ' of ' + totalQueued + ' to Wedding Album...';
 } else if (failed.length > 0) {
 st.className = 'warn-box';
-st.innerHTML = '📵 No connection — ' + failed.length + ' photo(s) saved safely inside this app and will auto-upload when you reopen with signal!';
+st.innerHTML = '📵 No connection — ' + failed.length + ' photo(s) saved safely in app & will auto-upload when signal returns!';
 document.getElementById('retryBtn').style.display = 'block';
 } else if (totalQueued > 0) {
 st.className = '';
-st.innerHTML = '✅ All ' + totalOk + ' file(s) uploaded! Thank you!';
+st.innerHTML = '✅ All ' + totalOk + ' file(s) saved to Wedding Album! Thank you!';
 }
 }
 function buildFileObj(dataUrl, fileName) {
@@ -240,10 +296,7 @@ const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
-async function saveBatchToRoll() {
-const failedCam = failed.filter(it => it.isCam && it.fileObj);
-const items = failedCam.length > 0 ? failedCam : (lastCamItem ? [lastCamItem] : []);
-if (!items.length) return;
+async function saveFilesToDevice(items) {
 const filesToShare = items.map(it => it.fileObj);
 if (navigator.share) {
 try {
@@ -258,8 +311,14 @@ items.forEach(it => {
 const a = document.createElement('a'); a.href = it.dataUrl; a.download = it.fName;
 document.body.appendChild(a); a.click(); document.body.removeChild(a);
 });
-} else {
-document.getElementById('holdTip').textContent = '👆 Press and hold the photo below, then tap "Save to Photos"!';
+}
+}
+async function saveOfflineBatch() {
+const failedCam = failed.filter(it => it.isCam && it.fileObj);
+if (!failedCam.length) return;
+await saveFilesToDevice(failedCam);
+if (isApple) {
+document.getElementById('holdTip').textContent = '👆 Press and hold any photo below, then tap "Save to Photos"!';
 }
 }
 async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
@@ -277,22 +336,13 @@ try {
 while (queue.length > 0) {
 const it = queue.shift();
 const f = it.file;
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
-const fName = it.fName || (guest + '_' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
+const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
+const fName = it.fName || (guest + '' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
 it.fName = fName;
 if (!it.dataUrl && f) {
 const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
 it.dataUrl = (isImg && (it.f !== 'none' || it.o !== 'none')) ? await drawPhoto(f, it.f, it.o) : await readB64(f);
 await saveToVault(it);
-if (it.isCam) {
-it.fileObj = buildFileObj(it.dataUrl, fName);
-lastCamItem = it;
-refreshStatus();
-if (!isApple) {
-const a = document.createElement('a'); a.href = it.dataUrl; a.download = fName;
-document.body.appendChild(a); a.click(); document.body.removeChild(a);
-}
-}
 }
 let sent = false;
 for (let t = 1; t <= 2; t++) {
@@ -400,7 +450,6 @@ img.onerror = () => res(e.target.result); img.src = e.target.result;
 rd.readAsDataURL(file);
 });
 }
-    function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
-  </script>
+      </script>
 </body>
 </html>
