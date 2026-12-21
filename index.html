@@ -270,20 +270,29 @@ const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
-async function saveFilesToDevice(items) {
-if (isApple && navigator.share) {
-const filesToShare = items.map(it => it.fileObj);
-try { await navigator.share({ files: filesToShare }); return; } catch (e) { if (e.name === 'AbortError') return; }
-}
-items.forEach(it => {
-const a = document.createElement('a');
-a.href = it.dataUrl;
-a.download = it.fName;
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-});
-}
+    async function saveFilesToDevice(items) {
+      if (isApple) {
+        if (navigator.share) {
+          try {
+            const filesToShare = items.map(it => it.fileObj);
+            await navigator.share({ files: filesToShare });
+            return;
+          } catch (e) {
+            if (e.name === 'AbortError') return;
+          }
+        }
+        document.getElementById('holdTip').textContent = '👆 Press and hold the photo below, then tap "Save to Photos"!';
+        return;
+      }
+      items.forEach(it => {
+        const a = document.createElement('a');
+        a.href = it.dataUrl;
+        a.download = it.fName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    }
 async function saveOfflineBatch() {
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (!failedCam.length) return;
