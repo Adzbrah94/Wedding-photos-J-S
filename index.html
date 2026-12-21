@@ -6,16 +6,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="J&S Wedding">
-  <meta name="theme-color" content="#2c3e50">
+  <meta name="theme-color" content="#111111">
   <link rel="icon" type="image/png" href="./icon.png">
   <link rel="apple-touch-icon" href="./icon.png">
   <link rel="manifest" href="./manifest.json">
   <title>Jarod & Sophie's Wedding 2027</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 18px 14px 40px 14px; background: #faf9f6; color: #333; max-width: 480px; margin: auto; overflow-x: hidden; }
-    h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0 4px 0; color: #2c3e50; }
+    h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0 4px 0; color: #111; }
     .sub { color: #666; margin: 0 0 12px 0; font-size: 0.9rem; }
-    .install-tip { background: #eef3f7; border: 1px solid #cbd6e2; color: #2c3e50; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 12px; display: none; }
+    .install-btn { display: none; width: 100%; box-sizing: border-box; background: #111111; color: #d4af37; border: 2px solid #d4af37; padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; align-items: center; justify-content: center; padding: 18px; }
+    .modal-card { background: #fff; border-radius: 14px; max-width: 360px; width: 100%; padding: 20px 18px; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    .modal-card h3 { margin: 0 0 8px 0; color: #111; font-size: 1.15rem; text-align: center; }
+    .modal-card p { margin: 0 0 12px 0; color: #555; font-size: 0.9rem; text-align: center; }
+    .step-row { background: #faf9f6; border: 1px solid #e5e2dc; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; color: #222; }
     .name-input { width: 100%; box-sizing: border-box; padding: 11px; border: 2px solid #dcdde1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 11px; text-align: center; background: #fff; }
     .filters { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 13px; }
     .pill { padding: 7px 11px; border-radius: 18px; border: 1.5px solid #2c3e50; background: #fff; color: #2c3e50; font-size: 0.82rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
@@ -35,7 +40,20 @@
 <body>
   <h1>Jarod & Sophie</h1>
   <p class="sub">20th February 2027 • Snap or upload photos straight to our album</p>
-  <div id="installTip" class="install-tip"></div>
+
+  <button type="button" id="installBtn" class="install-btn" onclick="triggerInstall()">📲 Install Camera App (Works Offline)</button>
+
+  <div id="iosModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card">
+      <h3>Install J&S Wedding Camera</h3>
+      <p>Save this app to your Home Screen so it works offline all night:</p>
+      <div class="step-row"><b>1.</b> Tap the <b>Share icon (□↑)</b> at the bottom of Safari.</div>
+      <div class="step-row"><b>2.</b> Scroll down and tap <b>Add to Home Screen</b>.</div>
+      <div class="step-row"><b>3.</b> Tap <b>Add</b> in the top-right corner.</div>
+      <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
+    </div>
+  </div>
+
   <input type="text" id="guestName" class="name-input" placeholder="Your Name (optional)">
   <div class="filters">
     <button type="button" class="pill active" data-f="none" data-o="none" onclick="pickFilter(this)">✨ Original</button>
@@ -60,7 +78,7 @@
   <script>
     const SCRIPT_URL = 'https://google.com';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
-    let curF = 'none', curO = 'none', lastCamItem = null;
+    let curF = 'none', curO = 'none', lastCamItem = null, deferredPrompt = null;
     let queue = [], failed = [], activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
     const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -69,18 +87,42 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
+    const installBtn = document.getElementById('installBtn');
     if (!isStandalone) {
-      const tip = document.getElementById('installTip');
-      tip.style.display = 'block';
-      tip.innerHTML = isApple
-        ? '💡 <b>Works Offline:</b> Tap Safari\'s <b>Share (□↑) → Add to Home Screen</b> to save this camera app for zero-signal areas!'
-        : '💡 <b>Works Offline:</b> Tap browser menu <b>⋮ → Install app</b> to save this camera app for zero-signal areas!';
+      installBtn.style.display = 'block';
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) installBtn.style.display = 'block';
+    });
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') installBtn.style.display = 'none';
+        deferredPrompt = null;
+      } else {
+        document.getElementById('iosModal').style.display = 'flex';
+        if (!isApple) {
+          document.querySelector('#iosModal .modal-card').innerHTML =
+            '<h3>Install J&S Wedding Camera</h3>' +
+            '<p>Save this app to your phone so it works offline all night:</p>' +
+            '<div class="step-row"><b>1.</b> Tap the <b>⋮ menu icon</b> in the top-right of your browser.</div>' +
+            '<div class="step-row"><b>2.</b> Tap <b>Install app</b> or <b>Add to Home screen</b>.</div>' +
+            '<button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById(\'iosModal\').style.display=\'none\'">Got It</button>';
+        }
+      }
     }
 
     const nameEl = document.getElementById('guestName');
     try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
 
-    // Permanent IndexedDB Vault so offline photos survive closing/restarting the app
     function openVault() {
       return new Promise((res, rej) => {
         const req = indexedDB.open('JSWeddingVault', 1);
@@ -106,64 +148,59 @@
     async function loadVaultOnBoot() {
       try {
         const db = await openVault();
-        const tx = db.transaction('photos', 'readonly');
-        const req = tx.objectStore('photos').getAll();
-        req.onsuccess = () => {
-          const saved = req.result || [];
-          if (!saved.length) return;
-          saved.forEach(s => {
-            const it = { id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) };
-            failed.push(it);
-            totalQueued++;
-            totalDone++;
-          });
-          refreshStatus();
-          if (navigator.onLine !== false) retryFailed();
-        };
-      } catch (e) {}
-    }
-    loadVaultOnBoot();
-
-    window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
-    setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
-
-    function pickFilter(btn) {
-      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
-    }
-
-    function enqueueFiles(files, isCam) {
-      if (!files.length) return;
-      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-      const ovl = curO !== 'none' ? curO : (isCam ? 'stamp' : 'none');
-      Array.from(files).forEach((file, idx) => {
-        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '_' + idx;
-        queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: isCam, f: curF, o: ovl, seq: ++totalQueued + '_' + idx });
-      });
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
-
-    function retryFailed() {
-      if (!failed.length) return;
-      const retryItems = failed.splice(0, failed.length);
-      totalDone = Math.max(0, totalDone - retryItems.length);
-      retryItems.forEach(it => queue.push(it));
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
-
-    function renderPreviews(itemsToShow) {
-      const list = document.getElementById('previewList');
-      list.innerHTML = '';
-      itemsToShow.forEach(it => {
-        if (!it || !it.dataUrl) return;
-        const img = document.createElement('img');
-        img.src = it.dataUrl;
-        list.appendChild(img);
-      });
+const tx = db.transaction('photos', 'readonly');
+const req = tx.objectStore('photos').getAll();
+req.onsuccess = () => {
+const saved = req.result || [];
+if (!saved.length) return;
+saved.forEach(s => {
+const it = { id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) };
+failed.push(it);
+totalQueued++;
+totalDone++;
+});
+refreshStatus();
+if (navigator.onLine !== false) retryFailed();
+};
+} catch (e) {}
+}
+loadVaultOnBoot();
+window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
+setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
+function pickFilter(btn) {
+document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
+}
+function enqueueFiles(files, isCam) {
+if (!files.length) return;
+if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+const ovl = curO !== 'none' ? curO : (isCam ? 'stamp' : 'none');
+Array.from(files).forEach((file, idx) => {
+const id = Date.now() + '' + Math.random().toString(36).slice(2, 7) + '' + idx;
+queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: isCam, f: curF, o: ovl, seq: ++totalQueued + '_' + idx });
+});
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+function retryFailed() {
+if (!failed.length) return;
+const retryItems = failed.splice(0, failed.length);
+totalDone = Math.max(0, totalDone - retryItems.length);
+retryItems.forEach(it => queue.push(it));
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+function renderPreviews(itemsToShow) {
+const list = document.getElementById('previewList');
+list.innerHTML = '';
+itemsToShow.forEach(it => {
+if (!it || !it.dataUrl) return;
+const img = document.createElement('img');
+img.src = it.dataUrl;
+list.appendChild(img);
+});
 if (itemsToShow.length > 0) document.getElementById('previewArea').style.display = 'block';
 }
 function refreshStatus() {
@@ -363,8 +400,7 @@ img.onerror = () => res(e.target.result); img.src = e.target.result;
 rd.readAsDataURL(file);
 });
 }
-function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+    function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
   </script>
 </body>
 </html>
-    
