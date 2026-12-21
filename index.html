@@ -196,12 +196,14 @@ document.getElementById('reviewImg').src = dataUrl;
 document.getElementById('reviewBox').style.display = 'block';
 document.getElementById('mainBtns').style.display = 'none';
 }
-    async function confirmReview(alsoSaveToPhone) {
+    function confirmReview(alsoSaveToPhone) {
       if (!pendingReview) return;
       const item = pendingReview;
       pendingReview = null;
       document.getElementById('reviewBox').style.display = 'none';
       document.getElementById('mainBtns').style.display = 'block';
+
+      if (alsoSaveToPhone) saveFilesToDevice([item]);
 
       if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
       totalQueued++;
@@ -210,10 +212,6 @@ document.getElementById('mainBtns').style.display = 'none';
       document.getElementById('retryBtn').style.display = 'none';
       refreshStatus();
       while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-
-      if (alsoSaveToPhone) {
-        await saveFilesToDevice([item]);
-      }
     }
 function discardReview() {
 pendingReview = null;
