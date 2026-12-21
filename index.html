@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="J&S Wedding">
   <meta name="theme-color" content="#2c3e50">
+  <link rel="icon" type="image/png" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
   <link rel="manifest" href="./manifest.json">
   <title>Jarod & Sophie's Wedding 2027</title>
   <style>
@@ -56,7 +58,7 @@
   <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="enqueueFiles(this.files, true); this.value='';"></label>
   <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueFiles(this.files, false); this.value='';"></label>
   <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
+    const SCRIPT_URL = 'https://google.com';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
     let curF = 'none', curO = 'none', lastCamItem = null;
     let queue = [], failed = [], activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
@@ -72,11 +74,55 @@
       tip.style.display = 'block';
       tip.innerHTML = isApple
         ? '💡 <b>Works Offline:</b> Tap Safari\'s <b>Share (□↑) → Add to Home Screen</b> to save this camera app for zero-signal areas!'
-        : '💡 <b>Works Offline:</b> Tap browser menu <b>⋮ → Add to Home screen / Install app</b> to use offline all night!';
+        : '💡 <b>Works Offline:</b> Tap browser menu <b>⋮ → Install app</b> to save this camera app for zero-signal areas!';
     }
 
     const nameEl = document.getElementById('guestName');
     try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
+
+    // Permanent IndexedDB Vault so offline photos survive closing/restarting the app
+    function openVault() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('JSWeddingVault', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function saveToVault(item) {
+      try {
+        const db = await openVault();
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
+      } catch (e) {}
+    }
+    async function removeFromVault(id) {
+      try {
+        const db = await openVault();
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').delete(id);
+      } catch (e) {}
+    }
+    async function loadVaultOnBoot() {
+      try {
+        const db = await openVault();
+        const tx = db.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').getAll();
+        req.onsuccess = () => {
+          const saved = req.result || [];
+          if (!saved.length) return;
+          saved.forEach(s => {
+            const it = { id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) };
+            failed.push(it);
+            totalQueued++;
+            totalDone++;
+          });
+          refreshStatus();
+          if (navigator.onLine !== false) retryFailed();
+        };
+      } catch (e) {}
+    }
+    loadVaultOnBoot();
 
     window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
     setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
@@ -91,7 +137,8 @@
       if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
       const ovl = curO !== 'none' ? curO : (isCam ? 'stamp' : 'none');
       Array.from(files).forEach((file, idx) => {
-        queue.push({ file, isCam, f: curF, o: ovl, seq: ++totalQueued + '_' + idx });
+        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '_' + idx;
+        queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: isCam, f: curF, o: ovl, seq: ++totalQueued + '_' + idx });
       });
       document.getElementById('retryBtn').style.display = 'none';
       refreshStatus();
@@ -117,46 +164,42 @@
         img.src = it.dataUrl;
         list.appendChild(img);
       });
-      if (itemsToShow.length > 0) document.getElementById('previewArea').style.display = 'block';
-    }
-
-    function refreshStatus() {
-      const st = document.getElementById('status');
-      const saveBtn = document.getElementById('saveAllBtn');
-      const holdTip = document.getElementById('holdTip');
-      const failedCam = failed.filter(it => it.isCam && it.fileObj);
-
-      if (failedCam.length > 0) {
-        saveBtn.style.display = 'block';
-        saveBtn.textContent = failedCam.length > 1
-          ? '📲 Save All (' + failedCam.length + ') Photos to Camera Roll'
-          : '📲 Save Photo to Camera Roll';
-        holdTip.textContent = 'Tap above → Save Image (or press & hold photo)';
-        renderPreviews(failedCam);
-      } else if (lastCamItem) {
-        saveBtn.style.display = 'block';
-        saveBtn.textContent = '📲 Save to Camera Roll';
-        holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
-        renderPreviews([lastCamItem]);
-      } else {
-        saveBtn.style.display = 'none';
-      }
-
-      if (activeWorkers > 0 || queue.length > 0) {
-        st.className = '';
-        st.innerHTML = '⚡ Uploading <b>' + totalDone + ' of ' + totalQueued + '</b> in background... (keep snapping!)';
-      } else if (failed.length > 0) {
-        st.className = 'warn-box';
-        st.innerHTML = '📵 No connection — <b>' + failed.length + '</b> photo(s) couldn\'t upload after 2 tries. Please save to your Camera Roll below and upload later when you have signal!';
-        document.getElementById('retryBtn').style.display = 'block';
-      } else if (totalQueued > 0) {
-        st.className = '';
-        st.innerHTML = '✅ All <b>' + totalOk + '</b> file(s) uploaded! Thank you!';
-      }
-    }
-
-    function buildFileObj(dataUrl, fileName) {
-      const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
+if (itemsToShow.length > 0) document.getElementById('previewArea').style.display = 'block';
+}
+function refreshStatus() {
+const st = document.getElementById('status');
+const saveBtn = document.getElementById('saveAllBtn');
+const holdTip = document.getElementById('holdTip');
+const failedCam = failed.filter(it => it.isCam && it.fileObj);
+if (failedCam.length > 0) {
+saveBtn.style.display = 'block';
+saveBtn.textContent = failedCam.length > 1
+? '📲 Save All (' + failedCam.length + ') Photos to Camera Roll'
+: '📲 Save Photo to Camera Roll';
+holdTip.textContent = 'Saved safely in app! Tap above → Save Image (or press & hold)';
+renderPreviews(failedCam);
+} else if (lastCamItem) {
+saveBtn.style.display = 'block';
+saveBtn.textContent = '📲 Save to Camera Roll';
+holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
+renderPreviews([lastCamItem]);
+} else {
+saveBtn.style.display = 'none';
+}
+if (activeWorkers > 0 || queue.length > 0) {
+st.className = '';
+st.innerHTML = '⚡ Uploading ' + totalDone + ' of ' + totalQueued + ' in background... (keep snapping!)';
+} else if (failed.length > 0) {
+st.className = 'warn-box';
+st.innerHTML = '📵 No connection — ' + failed.length + ' photo(s) saved safely inside this app and will auto-upload when you reopen with signal!';
+document.getElementById('retryBtn').style.display = 'block';
+} else if (totalQueued > 0) {
+st.className = '';
+st.innerHTML = '✅ All ' + totalOk + ' file(s) uploaded! Thank you!';
+}
+}
+function buildFileObj(dataUrl, fileName) {
+const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
@@ -198,11 +241,12 @@ while (queue.length > 0) {
 const it = queue.shift();
 const f = it.file;
 const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const fName = it.fName || (guest + '' + (f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : f.name));
+const fName = it.fName || (guest + '' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
 it.fName = fName;
-if (!it.dataUrl) {
+if (!it.dataUrl && f) {
 const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
 it.dataUrl = (isImg && (it.f !== 'none' || it.o !== 'none')) ? await drawPhoto(f, it.f, it.o) : await readB64(f);
+await saveToVault(it);
 if (it.isCam) {
 it.fileObj = buildFileObj(it.dataUrl, fName);
 lastCamItem = it;
@@ -217,8 +261,8 @@ let sent = false;
 for (let t = 1; t <= 2; t++) {
 if (t > 1) await new Promise(r => setTimeout(r, 1500));
 try {
-const res = await sendPhotoToDrive(it.dataUrl, fName, f.type);
-if (res && res.success) { sent = true; totalOk++; break; }
+const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
+if (res && res.success) { sent = true; totalOk++; await removeFromVault(it.id); break; }
 } catch (e) {}
 }
 if (!sent) failed.push(it);
@@ -319,7 +363,8 @@ img.onerror = () => res(e.target.result); img.src = e.target.result;
 rd.readAsDataURL(file);
 });
 }
-        function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
   </script>
 </body>
 </html>
+    
