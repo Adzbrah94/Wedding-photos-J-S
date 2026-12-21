@@ -76,7 +76,7 @@
   <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="enqueueFiles(this.files, true); this.value='';"></label>
   <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueFiles(this.files, false); this.value='';"></label>
   <script>
-    const SCRIPT_URL = 'https://google.com';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
     let curF = 'none', curO = 'none', lastCamItem = null, deferredPrompt = null;
     let queue = [], failed = [], activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
@@ -277,8 +277,8 @@ try {
 while (queue.length > 0) {
 const it = queue.shift();
 const f = it.file;
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const fName = it.fName || (guest + '' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
+const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+const fName = it.fName || (guest + '_' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
 it.fName = fName;
 if (!it.dataUrl && f) {
 const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
