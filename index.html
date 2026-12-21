@@ -16,8 +16,8 @@
     h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0; color: #111; }
     .sub { color: #666; margin: 0 0 12px; font-size: 0.9rem; }
     .install-btn { display: none; width: 100%; box-sizing: border-box; background: #111; color: #d4af37; border: 2px solid #d4af37; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; align-items: center; justify-content: center; padding: 18px; }
-    .modal-card { background: #fff; border-radius: 14px; max-width: 360px; width: 100%; padding: 20px 18px; text-align: left; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 18px 16px; text-align: left; max-height: 86vh; overflow-y: auto; }
     .modal-card h3 { margin: 0 0 8px; color: #111; font-size: 1.15rem; text-align: center; }
     .modal-card p { margin: 0 0 12px; color: #555; font-size: 0.9rem; text-align: center; }
     .step-row { background: #faf9f6; border: 1px solid #e5e2dc; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; color: #222; }
@@ -27,6 +27,7 @@
     .pill.active { background: #2c3e50; color: #fff; }
     .btn { display: block; background: #2c3e50; color: #fff; padding: 14px; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; border: none; width: 100%; box-sizing: border-box; margin-bottom: 9px; }
     .btn-sec { background: #fff; color: #2c3e50; border: 2px solid #2c3e50; }
+    .btn-snaps { background: #faf9f6; color: #111; border: 1.5px solid #d4af37; display: none; }
     .btn-both { background: #27ae60; }
     .btn-del { background: #fff; color: #c0392b; border: 2px solid #c0392b; margin-bottom: 0; }
     .btn-save { background: #27ae60; margin-bottom: 8px; display: none; }
@@ -37,8 +38,16 @@
     #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; }
     #offlineArea { margin: 8px 0 10px; display: none; }
-    .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px; }
+    .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px; text-align: center; }
     #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; margin: 4px; }
+    .snap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
+    .snap-item { position: relative; border-radius: 8px; overflow: hidden; border: 3px solid transparent; cursor: pointer; background: #f0f0f0; }
+    .snap-item.selected { border-color: #27ae60; }
+    .snap-item img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .snap-badge { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; }
+    .snap-item.selected .snap-badge { background: #27ae60; }
+    .snap-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+    .snap-actions .btn { margin-bottom: 0; padding: 11px 10px; font-size: 0.88rem; }
   </style>
 </head>
 <body>
@@ -54,6 +63,21 @@
       <div class="step-row"><b>2.</b> Scroll down and tap <b>Add to Home Screen</b>.</div>
       <div class="step-row"><b>3.</b> Tap <b>Add</b> in the top-right corner.</div>
       <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
+    </div>
+  </div>
+
+  <div id="snapsModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card">
+      <h3>📂 My Wedding Snaps</h3>
+      <p id="snapsSub">Tap photos to mark them, then save to your phone:</p>
+      <div id="snapsHoldTip" class="hold-tip"></div>
+      <div id="snapGrid" class="snap-grid"></div>
+      <button type="button" id="saveMarkedBtn" class="btn btn-both" onclick="saveMarkedSnaps()">📲 Save Selected (0) to Phone</button>
+      <div class="snap-actions">
+        <button type="button" class="btn btn-sec" onclick="toggleSelectAllSnaps()">☑️ Select All</button>
+        <button type="button" class="btn btn-del" onclick="clearHistoryVault()">🗑️ Clear</button>
+      </div>
+      <button type="button" class="btn" style="margin-top:8px;margin-bottom:0;" onclick="document.getElementById('snapsModal').style.display='none'">Close</button>
     </div>
   </div>
 
@@ -74,14 +98,16 @@
 
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
+    <div id="iosHoldHint" style="display:none;font-size:0.8rem;color:#666;margin:-4px 0 8px;">💡 Tip: Press &amp; hold photo above to save to Apple Photos</div>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
-    <button type="button" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
+    <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="discardReview()">🗑️ Delete</button>
   </div>
 
   <div id="mainBtns">
     <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';"></label>
     <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
+    <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
   </div>
 
   <div id="offlineArea">
@@ -95,56 +121,60 @@
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
     let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
-    let queue = [], failed = [], activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
-    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-
-    const installBtn = document.getElementById('installBtn');
-    if (!isStandalone) installBtn.style.display = 'block';
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (!isStandalone) installBtn.style.display = 'block';
-    });
-    function onAppInstalled() {
-      installBtn.style.display = 'none'; deferredPrompt = null;
-      document.body.innerHTML = '<div style="padding:40px 20px;"><h1>✅ App Installed!</h1><p style="font-size:1.05rem;line-height:1.5;color:#333;">Close this browser tab and tap the black &amp; gold <b>J &amp; S</b> icon on your Home Screen to open your offline camera app.</p></div>';
-      try { window.close(); } catch (e) {}
-    }
-    window.addEventListener('appinstalled', onAppInstalled);
-
-    async function triggerInstall() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') onAppInstalled();
-        deferredPrompt = null;
-      } else {
-        if (!isApple) {
-          document.querySelector('#iosModal .modal-card').innerHTML =
-            '<h3>Install J&S Wedding Camera</h3><p>Save this app to your phone so it works offline all night:</p>' +
-            '<div class="step-row"><b>1.</b> Tap the <b>⋮ menu icon</b> in the top-right of Chrome.</div>' +
-            '<div class="step-row"><b>2.</b> Tap <b>Install app</b> or <b>Add to Home screen</b>.</div>' +
-            '<button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById(\'iosModal\').style.display=\'none\'">Got It</button>';
-        }
-        document.getElementById('iosModal').style.display = 'flex';
-      }
-    }
-
-    const nameEl = document.getElementById('guestName');
-    try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
-
-    function openVault() {
-      return new Promise((res, rej) => {
-        const req = indexedDB.open('JSWeddingVault', 1);
-        req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
-        req.onsuccess = () => res(req.result);
-        req.onerror = () => rej(req.error);
-      });
-    }
-    async function saveToVault(item) {
+    let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
+    let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
+const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isApple) {
+document.getElementById('saveBothBtn').style.display = 'none';
+document.getElementById('iosHoldHint').style.display = 'block';
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+const installBtn = document.getElementById('installBtn');
+if (!isStandalone) installBtn.style.display = 'block';
+window.addEventListener('beforeinstallprompt', e => {
+e.preventDefault();
+deferredPrompt = e;
+if (!isStandalone) installBtn.style.display = 'block';
+});
+function onAppInstalled() {
+installBtn.style.display = 'none'; deferredPrompt = null;
+document.body.innerHTML = '✅ App Installed!Close this browser tab and tap the black & gold J & S icon on your Home Screen to open your offline camera app.';
+try { window.close(); } catch (e) {}
+}
+window.addEventListener('appinstalled', onAppInstalled);
+async function triggerInstall() {
+if (deferredPrompt) {
+deferredPrompt.prompt();
+const choice = await deferredPrompt.userChoice;
+if (choice && choice.outcome === 'accepted') onAppInstalled();
+deferredPrompt = null;
+} else {
+if (!isApple) {
+document.querySelector('#iosModal .modal-card').innerHTML =
+'Install J&S Wedding CameraSave this app to your phone so it works offline all night:' +
+'1. Tap the ⋮ menu icon in the top-right of Chrome.' +
+'2. Tap Install app or Add to Home screen.' +
+'Got It';
+}
+document.getElementById('iosModal').style.display = 'flex';
+}
+}
+const nameEl = document.getElementById('guestName');
+try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
+function openVault() {
+return new Promise((res, rej) => {
+const req = indexedDB.open('JSWeddingVault', 2);
+req.onupgradeneeded = () => {
+const db = req.result;
+if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: 'id' });
+};
+req.onsuccess = () => res(req.result);
+req.onerror = () => rej(req.error);
+});
+}
+async function saveToVault(item) {
 try {
 const db = await openVault();
 db.transaction('photos', 'readwrite').objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
@@ -156,12 +186,35 @@ const db = await openVault();
 db.transaction('photos', 'readwrite').objectStore('photos').delete(id);
 } catch (e) {}
 }
+async function saveToHistory(item) {
+try {
+const db = await openVault();
+db.transaction('history', 'readwrite').objectStore('history').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
+if (!mySnaps.some(s => s.id === item.id)) mySnaps.unshift({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
+updateSnapsButton();
+} catch (e) {}
+}
+function updateSnapsButton() {
+const btn = document.getElementById('mySnapsBtn');
+if (mySnaps.length > 0) {
+btn.style.display = 'block';
+btn.textContent = '📂 My Snaps (' + mySnaps.length + ')';
+} else {
+btn.style.display = 'none';
+}
+}
 async function loadVaultOnBoot() {
 try {
 const db = await openVault();
-const req = db.transaction('photos', 'readonly').objectStore('photos').getAll();
-req.onsuccess = () => {
-const saved = req.result || [];
+const tx = db.transaction(['photos', 'history'], 'readonly');
+const reqPhotos = tx.objectStore('photos').getAll();
+const reqHist = tx.objectStore('history').getAll();
+reqHist.onsuccess = () => {
+mySnaps = (reqHist.result || []).reverse();
+updateSnapsButton();
+};
+reqPhotos.onsuccess = () => {
+const saved = reqPhotos.result || [];
 if (!saved.length) return;
 saved.forEach(s => {
 failed.push({ id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) });
@@ -173,6 +226,59 @@ if (navigator.onLine !== false) retryFailed();
 } catch (e) {}
 }
 loadVaultOnBoot();
+function openMySnaps() {
+selectedSnapIds.clear();
+renderSnapsGrid();
+document.getElementById('snapsModal').style.display = 'flex';
+}
+function renderSnapsGrid() {
+const grid = document.getElementById('snapGrid');
+const saveBtn = document.getElementById('saveMarkedBtn');
+const holdTip = document.getElementById('snapsHoldTip');
+grid.innerHTML = '';
+holdTip.textContent = isApple ? '💡 Tap to mark & share, or press & hold any photo to Save to Photos' : '';
+mySnaps.forEach(s => {
+const div = document.createElement('div');
+const isSel = selectedSnapIds.has(s.id);
+div.className = 'snap-item' + (isSel ? ' selected' : '');
+div.onclick = () => {
+if (selectedSnapIds.has(s.id)) selectedSnapIds.delete(s.id);
+else selectedSnapIds.add(s.id);
+renderSnapsGrid();
+};
+const img = document.createElement('img');
+img.src = s.dataUrl;
+const badge = document.createElement('div');
+badge.className = 'snap-badge';
+badge.textContent = isSel ? '✓' : '';
+div.appendChild(img);
+div.appendChild(badge);
+grid.appendChild(div);
+});
+saveBtn.textContent = '📲 Save Selected (' + selectedSnapIds.size + ') to Phone';
+saveBtn.style.opacity = selectedSnapIds.size > 0 ? '1' : '0.5';
+}
+function toggleSelectAllSnaps() {
+if (selectedSnapIds.size === mySnaps.length) selectedSnapIds.clear();
+else mySnaps.forEach(s => selectedSnapIds.add(s.id));
+renderSnapsGrid();
+}
+async function saveMarkedSnaps() {
+if (selectedSnapIds.size === 0) return;
+const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
+await saveFilesToDevice(chosen);
+}
+async function clearHistoryVault() {
+if (!confirm('Clear saved snap previews from this phone? (Photos already uploaded to Google Drive stay safe!)')) return;
+try {
+const db = await openVault();
+db.transaction('history', 'readwrite').objectStore('history').clear();
+} catch (e) {}
+mySnaps = [];
+selectedSnapIds.clear();
+updateSnapsButton();
+document.getElementById('snapsModal').style.display = 'none';
+}
 window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
 setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
 function pickFilter(btn) {
@@ -196,23 +302,22 @@ document.getElementById('reviewImg').src = dataUrl;
 document.getElementById('reviewBox').style.display = 'block';
 document.getElementById('mainBtns').style.display = 'none';
 }
-    function confirmReview(alsoSaveToPhone) {
-      if (!pendingReview) return;
-      const item = pendingReview;
-      pendingReview = null;
-      document.getElementById('reviewBox').style.display = 'none';
-      document.getElementById('mainBtns').style.display = 'block';
-
-      if (alsoSaveToPhone) saveFilesToDevice([item]);
-
-      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-      totalQueued++;
-      saveToVault(item);
-      queue.push(item);
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
+function confirmReview(alsoSaveToPhone) {
+if (!pendingReview) return;
+const item = pendingReview;
+pendingReview = null;
+document.getElementById('reviewBox').style.display = 'none';
+document.getElementById('mainBtns').style.display = 'block';
+if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
+if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+totalQueued++;
+saveToVault(item);
+saveToHistory(item);
+queue.push(item);
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
 function discardReview() {
 pendingReview = null;
 document.getElementById('reviewBox').style.display = 'none';
@@ -277,39 +382,29 @@ const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
-    async function saveFilesToDevice(items) {
-      if (isApple) {
-        if (navigator.share) {
-          try {
-            const freshFiles = items.map(it => buildFileObj(it.dataUrl, it.fName));
-            await navigator.share({ files: freshFiles });
-            return;
-          } catch (e) {
-            if (e.name === 'AbortError') return;
-          }
-        }
-        const offArea = document.getElementById('offlineArea');
-        const offList = document.getElementById('offlineList');
-        const holdTip = document.getElementById('holdTip');
-        offArea.style.display = 'block';
-        holdTip.textContent = '👆 Press and hold the photo below, then tap "Save to Photos":';
-        offList.innerHTML = '';
-        items.forEach(it => {
-          const img = document.createElement('img');
-          img.src = it.dataUrl;
-          offList.appendChild(img);
-        });
-        return;
-      }
-      items.forEach(it => {
-        const a = document.createElement('a');
-        a.href = it.dataUrl;
-        a.download = it.fName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      });
-    }
+async function saveFilesToDevice(items) {
+if (isApple) {
+if (navigator.share) {
+try {
+const freshFiles = items.map(it => buildFileObj(it.dataUrl, it.fName));
+await navigator.share({ files: freshFiles });
+return;
+} catch (e) {
+if (e.name === 'AbortError') return;
+}
+}
+document.getElementById('snapsHoldTip').textContent = '👆 Press and hold any photo below, then tap "Save to Photos":';
+return;
+}
+items.forEach(it => {
+const a = document.createElement('a');
+a.href = it.dataUrl;
+a.download = it.fName;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+});
+}
 async function saveOfflineBatch() {
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (!failedCam.length) return;
@@ -379,7 +474,7 @@ ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w,
 ctx.fillStyle = '#faf9f6';
 const step = Math.round(bar * 0.75), hw = Math.round(step * 0.45), hh = Math.round(bar * 0.42);
 for (let x = Math.round(step * 0.3); x < w - hw; x += step) { ctx.fillRect(x, Math.round(bar * 0.16), hw, hh); ctx.fillRect(x, h + bar + Math.round(bar * 0.42), hw, hh); }
-txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, w / 2, h + bar + Math.round(bar * 0.28), '700 ' + Math.round(bar * 0.2) + 'px monospace', '#f39c12');
+txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, w / 2, h + bar + Math.round(bar * 0.28), '700 ' + Math.round(bar * 0.19) + 'px monospace', '#f39c12');
 } else if (ovl === 'cam') {
 c.width = w; c.height = h; putImg(0, 0, w, h);
 const pad = Math.round(m * 0.06), len = Math.round(m * 0.08);
@@ -389,7 +484,7 @@ ctx.beginPath(); ctx.moveTo(pt.at(0) + len * pt.at(2), pt.at(1)); ctx.lineTo(pt.
 });
 ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(pad + Math.round(m * 0.03), pad + Math.round(m * 0.03), Math.round(m * 0.016), 0, Math.PI * 2); ctx.fill();
 ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
-ctx.fillText('REC  20.02.2027 + TIME', pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
+ctx.fillText('REC  20.02.2027  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
 txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
 } else if (ovl === 'heart') {
 c.width = w; c.height = h; putImg(0, 0, w, h);
@@ -399,7 +494,7 @@ ctx.moveTo(cx, cy + s * 0.85);
 ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
 ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
 ctx.rect(w, 0, -w, h); ctx.fillStyle = 'rgba(255, 228, 235, 0.72)'; ctx.fill(); ctx.restore();
-txt('♥ ' + TITLE + ' • ' + DATE + ' • ' + TIME + ' ♥', w / 2, h - Math.round(m * 0.04), 'italic 700 ' + Math.round(m * 0.034) + 'px Georgia, serif', '#8e244d');
+txt('♥ ' + TITLE + ' • ' + DATE + ' • ' + TIME + ' ♥', w / 2, h - Math.round(m * 0.04), 'italic 700 ' + Math.round(m * 0.031) + 'px Georgia, serif', '#8e244d');
 } else if (ovl === 'mugshot') {
 const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
 const charge = charges.at(Math.floor(Math.random() * charges.length));
@@ -409,7 +504,7 @@ for (let y = Math.round(h * 0.12); y < h; y += Math.round(h * 0.12)) { ctx.begin
 ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, h, w, bot);
 ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.005)); ctx.strokeRect(bot * 0.12, h + bot * 0.12, w - bot * 0.24, bot * 0.76);
 txt(charge, w / 2, h + bot * 0.48, '800 ' + Math.round(bot * 0.21) + 'px monospace', '#fff');
-txt(TITLE.toUpperCase() + ' • 20-02-2027 + TIME', w / 2, h + bot * 0.76, '600 ' + Math.round(bot * 0.16) + 'px monospace', '#f1c40f');
+txt(TITLE.toUpperCase() + ' • 20-02-2027 • ' + TIME, w / 2, h + bot * 0.76, '600 ' + Math.round(bot * 0.15) + 'px monospace', '#f1c40f');
 } else if (ovl === 'wanted') {
 const b = Math.round(m * 0.07), top = Math.round(m * 0.22), bot = Math.round(m * 0.24);
 c.width = w + b * 2; c.height = h + top + bot;
@@ -419,7 +514,7 @@ putImg(b, top, w, h);
 txt('WANTED', c.width / 2, top * 0.62, '900 ' + Math.round(top * 0.55) + 'px Georgia, serif', '#4a2e15');
 txt('FOR EXCESSIVE DANCING & OPEN BAR SHENANIGANS', c.width / 2, top * 0.88, '700 ' + Math.round(top * 0.14) + 'px Georgia, serif', '#4a2e15');
 txt('REWARD: ONE MORE DRINK', c.width / 2, h + top + bot * 0.44, '800 ' + Math.round(bot * 0.24) + 'px Georgia, serif', '#4a2e15');
-txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, c.width / 2, h + top + bot * 0.76, '700 ' + Math.round(bot * 0.16) + 'px Georgia, serif', '#6e4724');
+txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, c.width / 2, h + top + bot * 0.76, '700 ' + Math.round(bot * 0.15) + 'px Georgia, serif', '#6e4724');
 } else if (ovl === 'vegas') {
 const b = Math.round(m * 0.08), bot = Math.round(m * 0.2);
 c.width = w + b * 2; c.height = h + b + bot;
@@ -428,7 +523,7 @@ ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008));
 putImg(b, b, w, h); ctx.fillStyle = '#fff59d';
 for (let x = b * 0.6; x < c.width - b * 0.4; x += b * 0.55) { ctx.beginPath(); ctx.arc(x, b * 0.5, b * 0.14, 0, Math.PI * 2); ctx.fill(); }
 txt('★ JACKPOT • ' + TITLE.toUpperCase() + ' ★', c.width / 2, h + b + bot * 0.46, '800 ' + Math.round(bot * 0.24) + 'px sans-serif', '#f1c40f');
-txt('LUCKY IN LOVE • ' + STAMP_LINE, c.width / 2, h + b + bot * 0.78, '700 ' + Math.round(bot * 0.18) + 'px sans-serif', '#fff');
+txt('LUCKY IN LOVE • ' + STAMP_LINE, c.width / 2, h + b + bot * 0.78, '700 ' + Math.round(bot * 0.17) + 'px sans-serif', '#fff');
 } else {
 c.width = w; c.height = h; putImg(0, 0, w, h);
 if (ovl === 'stamp') {
@@ -437,7 +532,7 @@ g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
 ctx.fillStyle = g; ctx.fillRect(0, h - bh, w, bh);
 ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.round(m * 0.012);
 txt(TITLE, w / 2, h - Math.round(m * 0.068), 'italic 600 ' + Math.round(m * 0.044) + 'px Georgia, serif', '#fff');
-txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.026) + 'px sans-serif', '#fff');
+txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.025) + 'px sans-serif', '#fff');
 }
 }
 res(c.toDataURL('image/jpeg', 0.98));
