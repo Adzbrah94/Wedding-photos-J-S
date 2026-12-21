@@ -281,14 +281,24 @@ return new File([u8], fileName, { type: mime });
       if (isApple) {
         if (navigator.share) {
           try {
-            const filesToShare = items.map(it => it.fileObj);
-            await navigator.share({ files: filesToShare });
+            const freshFiles = items.map(it => buildFileObj(it.dataUrl, it.fName));
+            await navigator.share({ files: freshFiles });
             return;
           } catch (e) {
             if (e.name === 'AbortError') return;
           }
         }
-        document.getElementById('holdTip').textContent = '👆 Press and hold the photo below, then tap "Save to Photos"!';
+        const offArea = document.getElementById('offlineArea');
+        const offList = document.getElementById('offlineList');
+        const holdTip = document.getElementById('holdTip');
+        offArea.style.display = 'block';
+        holdTip.textContent = '👆 Press and hold the photo below, then tap "Save to Photos":';
+        offList.innerHTML = '';
+        items.forEach(it => {
+          const img = document.createElement('img');
+          img.src = it.dataUrl;
+          offList.appendChild(img);
+        });
         return;
       }
       items.forEach(it => {
