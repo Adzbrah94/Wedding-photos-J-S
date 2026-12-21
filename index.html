@@ -13,13 +13,13 @@
   <title>Jarod & Sophie's Wedding 2027</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 18px 14px 40px 14px; background: #faf9f6; color: #333; max-width: 480px; margin: auto; overflow-x: hidden; }
-    h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0 4px 0; color: #111; }
-    .sub { color: #666; margin: 0 0 12px 0; font-size: 0.9rem; }
-    .install-btn { display: none; width: 100%; box-sizing: border-box; background: #111111; color: #d4af37; border: 2px solid #d4af37; padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0; color: #111; }
+    .sub { color: #666; margin: 0 0 12px; font-size: 0.9rem; }
+    .install-btn { display: none; width: 100%; box-sizing: border-box; background: #111; color: #d4af37; border: 2px solid #d4af37; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; align-items: center; justify-content: center; padding: 18px; }
-    .modal-card { background: #fff; border-radius: 14px; max-width: 360px; width: 100%; padding: 20px 18px; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
-    .modal-card h3 { margin: 0 0 8px 0; color: #111; font-size: 1.15rem; text-align: center; }
-    .modal-card p { margin: 0 0 12px 0; color: #555; font-size: 0.9rem; text-align: center; }
+    .modal-card { background: #fff; border-radius: 14px; max-width: 360px; width: 100%; padding: 20px 18px; text-align: left; }
+    .modal-card h3 { margin: 0 0 8px; color: #111; font-size: 1.15rem; text-align: center; }
+    .modal-card p { margin: 0 0 12px; color: #555; font-size: 0.9rem; text-align: center; }
     .step-row { background: #faf9f6; border: 1px solid #e5e2dc; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; color: #222; }
     .name-input { width: 100%; box-sizing: border-box; padding: 11px; border: 2px solid #dcdde1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 11px; text-align: center; background: #fff; }
     .filters { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 13px; }
@@ -28,23 +28,22 @@
     .btn { display: block; background: #2c3e50; color: #fff; padding: 14px; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; border: none; width: 100%; box-sizing: border-box; margin-bottom: 9px; }
     .btn-sec { background: #fff; color: #2c3e50; border: 2px solid #2c3e50; }
     .btn-both { background: #27ae60; }
-    .btn-del { background: #fff; color: #c0392b; border: 2px solid #c0392b; }
+    .btn-del { background: #fff; color: #c0392b; border: 2px solid #c0392b; margin-bottom: 0; }
     .btn-save { background: #27ae60; margin-bottom: 8px; display: none; }
     .btn-retry { background: #e67e22; display: none; }
     input[type="file"] { display: none; }
-    #status { margin: 8px 0 10px 0; font-size: 0.92rem; line-height: 1.4; }
+    #status { margin: 8px 0 10px; font-size: 0.92rem; line-height: 1.4; }
     .warn-box { background: #fff3cd; border: 1.5px solid #e67e22; color: #7a4900; padding: 10px; border-radius: 8px; font-weight: 600; }
-    #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; }
-    #offlineArea { margin: 8px 0 10px 0; display: none; }
-    .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px 0; }
-    #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); margin: 4px; }
+    #offlineArea { margin: 8px 0 10px; display: none; }
+    .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px; }
+    #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; margin: 4px; }
   </style>
 </head>
 <body>
   <h1>Jarod & Sophie</h1>
   <p class="sub">20th February 2027 • Snap or upload photos straight to our album</p>
-
   <button type="button" id="installBtn" class="install-btn" onclick="triggerInstall()">📲 Install Camera App (Works Offline)</button>
 
   <div id="iosModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
@@ -77,7 +76,7 @@
     <img id="reviewImg" alt="Photo Preview">
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
-    <button type="button" class="btn btn-del" style="margin-bottom:0;" onclick="discardReview()">🗑️ Delete</button>
+    <button type="button" class="btn btn-del" onclick="discardReview()">🗑️ Delete</button>
   </div>
 
   <div id="mainBtns">
@@ -86,7 +85,7 @@
   </div>
 
   <div id="offlineArea">
-    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveOfflineBatch()">📲 Save Queued Photos to Camera Roll</button>
+    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveOfflineBatch()">📲 Save Queued Photos to Phone</button>
     <div id="holdTip" class="hold-tip"></div>
     <div id="offlineList"></div>
   </div>
@@ -100,21 +99,16 @@
     const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
     const installBtn = document.getElementById('installBtn');
     if (!isStandalone) installBtn.style.display = 'block';
-    window.addEventListener('beforeinstallprompt', (e) => {
+    window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       deferredPrompt = e;
       if (!isStandalone) installBtn.style.display = 'block';
     });
-    window.addEventListener('appinstalled', () => {
-      installBtn.style.display = 'none';
-      deferredPrompt = null;
-    });
+    window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; deferredPrompt = null; });
 
     async function triggerInstall() {
       if (deferredPrompt) {
@@ -123,15 +117,14 @@
         if (choice && choice.outcome === 'accepted') installBtn.style.display = 'none';
         deferredPrompt = null;
       } else {
-        document.getElementById('iosModal').style.display = 'flex';
         if (!isApple) {
           document.querySelector('#iosModal .modal-card').innerHTML =
-            '<h3>Install J&S Wedding Camera</h3>' +
-            '<p>Save this app to your phone so it works offline all night:</p>' +
-            '<div class="step-row"><b>1.</b> Tap the <b>⋮ menu icon</b> in the top-right of your browser.</div>' +
+            '<h3>Install J&S Wedding Camera</h3><p>Save this app to your phone so it works offline all night:</p>' +
+            '<div class="step-row"><b>1.</b> Tap the <b>⋮ menu icon</b> in the top-right of Chrome.</div>' +
             '<div class="step-row"><b>2.</b> Tap <b>Install app</b> or <b>Add to Home screen</b>.</div>' +
             '<button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById(\'iosModal\').style.display=\'none\'">Got It</button>';
         }
+        document.getElementById('iosModal').style.display = 'flex';
       }
     }
 
@@ -139,39 +132,35 @@
     try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
 
     function openVault() {
-      return new Promise((res, rej) => {const req = indexedDB.open('JSWeddingVault', 1);
-req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
-req.onsuccess = () => res(req.result);
-req.onerror = () => rej(req.error);
-});
-}
-async function saveToVault(item) {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('JSWeddingVault', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id' });
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function saveToVault(item) {
 try {
 const db = await openVault();
-const tx = db.transaction('photos', 'readwrite');
-tx.objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
+db.transaction('photos', 'readwrite').objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
 } catch (e) {}
 }
 async function removeFromVault(id) {
 try {
 const db = await openVault();
-const tx = db.transaction('photos', 'readwrite');
-tx.objectStore('photos').delete(id);
+db.transaction('photos', 'readwrite').objectStore('photos').delete(id);
 } catch (e) {}
 }
 async function loadVaultOnBoot() {
 try {
 const db = await openVault();
-const tx = db.transaction('photos', 'readonly');
-const req = tx.objectStore('photos').getAll();
+const req = db.transaction('photos', 'readonly').objectStore('photos').getAll();
 req.onsuccess = () => {
 const saved = req.result || [];
 if (!saved.length) return;
 saved.forEach(s => {
-const it = { id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) };
-failed.push(it);
-totalQueued++;
-totalDone++;
+failed.push({ id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) });
+totalQueued++; totalDone++;
 });
 refreshStatus();
 if (navigator.onLine !== false) retryFailed();
@@ -187,7 +176,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
 }
 async function previewCaptured(files) {
 if (!files.length) return;
-const file = files[0];
+const file = files.item(0);
 const ovl = curO !== 'none' ? curO : 'stamp';
 const st = document.getElementById('status');
 st.className = '';
@@ -196,14 +185,7 @@ const dataUrl = await drawPhoto(file, curF, ovl);
 const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
 const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
 const fName = guest + 'photo' + Date.now() + '.jpg';
-pendingReview = {
-id: id,
-dataUrl: dataUrl,
-fName: fName,
-mimeType: 'image/jpeg',
-isCam: true,
-fileObj: buildFileObj(dataUrl, fName)
-};
+pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, fileObj: buildFileObj(dataUrl, fName) };
 st.innerHTML = '';
 document.getElementById('reviewImg').src = dataUrl;
 document.getElementById('reviewBox').style.display = 'block';
@@ -215,9 +197,7 @@ const item = pendingReview;
 pendingReview = null;
 document.getElementById('reviewBox').style.display = 'none';
 document.getElementById('mainBtns').style.display = 'block';
-if (alsoSaveToPhone) {
-await saveFilesToDevice([item]);
-}
+if (alsoSaveToPhone) await saveFilesToDevice([item]);
 if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
 totalQueued++;
 await saveToVault(item);
@@ -265,16 +245,10 @@ const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (failedCam.length > 0) {
 offArea.style.display = 'block';
 saveBtn.style.display = 'block';
-saveBtn.textContent = failedCam.length > 1
-? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone'
-: '📲 Save Queued Photo to Phone';
+saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
 holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
 offList.innerHTML = '';
-failedCam.forEach(it => {
-const img = document.createElement('img');
-img.src = it.dataUrl;
-offList.appendChild(img);
-});
+failedCam.forEach(it => { const img = document.createElement('img'); img.src = it.dataUrl; offList.appendChild(img); });
 } else {
 offArea.style.display = 'none';
 saveBtn.style.display = 'none';
@@ -299,12 +273,7 @@ return new File([u8], fileName, { type: mime });
 async function saveFilesToDevice(items) {
 const filesToShare = items.map(it => it.fileObj);
 if (navigator.share) {
-try {
-await navigator.share({ files: filesToShare });
-return;
-} catch (e) {
-if (e.name === 'AbortError') return;
-}
+try { await navigator.share({ files: filesToShare }); return; } catch (e) { if (e.name === 'AbortError') return; }
 }
 if (!isApple) {
 items.forEach(it => {
@@ -317,9 +286,7 @@ async function saveOfflineBatch() {
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (!failedCam.length) return;
 await saveFilesToDevice(failedCam);
-if (isApple) {
-document.getElementById('holdTip').textContent = '👆 Press and hold any photo below, then tap "Save to Photos"!';
-}
+if (isApple) document.getElementById('holdTip').textContent = '👆 Press and hold any photo below, then tap "Save to Photos"!';
 }
 async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
 const res = await fetch(SCRIPT_URL, {
