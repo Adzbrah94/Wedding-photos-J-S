@@ -1,0 +1,8 @@
+{
+  "name": "Jarod & Sophie's Wedding Camera",
+  "short_name": "J&S Wedding",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#2c3e50"
+}
