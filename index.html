@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="J&S Wedding">
   <meta name="theme-color" content="#111111">
@@ -36,19 +35,18 @@
     #status { margin: 8px 0 10px; font-size: 0.92rem; line-height: 1.4; }
     .warn-box { background: #fff3cd; border: 1.5px solid #e67e22; color: #7a4900; padding: 10px; border-radius: 8px; font-weight: 600; }
     #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-    #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; -webkit-touch-callout: default; }
+    #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; }
     #offlineArea { margin: 8px 0 10px; display: none; }
     .hold-tip { font-size: 0.84rem; color: #27ae60; font-weight: 600; margin: 4px 0 8px; text-align: center; }
-    #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; margin: 4px; -webkit-touch-callout: default; }
+    #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; margin: 4px; }
     .snap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
     .snap-item { position: relative; border-radius: 8px; overflow: hidden; border: 3px solid transparent; cursor: pointer; background: #f0f0f0; }
     .snap-item.selected { border-color: #27ae60; }
-    .snap-item img { width: 100%; height: 150px; object-fit: cover; display: block; -webkit-touch-callout: default; }
+    .snap-item img { width: 100%; height: 150px; object-fit: cover; display: block; }
     .snap-badge { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; }
     .snap-item.selected .snap-badge { background: #27ae60; }
     .snap-actions { display: flex; gap: 8px; margin-bottom: 8px; }
     .snap-actions .btn { margin-bottom: 0; padding: 11px 10px; font-size: 0.88rem; }
-    .ios-save-list img { width: 100%; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); -webkit-touch-callout: default; }
   </style>
 </head>
 <body>
@@ -101,7 +99,6 @@
 
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
-    <div id="iosHoldHint" style="display:none;font-size:0.82rem;color:#27ae60;font-weight:600;margin:-4px 0 8px;">💡 Press &amp; hold photo above → tap "Save to Photos"</div>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
@@ -123,15 +120,12 @@
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
-let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
-let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
-let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
-const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isApple) {
-document.getElementById('saveBothBtn').style.display = 'none';
-document.getElementById('iosHoldHint').style.display = 'block';
-}
+    let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
+    let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
+    let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
+
+    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 const installBtn = document.getElementById('installBtn');
 if (!isStandalone) installBtn.style.display = 'block';
@@ -261,7 +255,7 @@ const saveBtn = document.getElementById('saveMarkedBtn');
 const holdTip = document.getElementById('snapsHoldTip');
 grid.className = 'snap-grid';
 grid.textContent = '';
-holdTip.textContent = isApple ? '💡 Tap to mark photos, or press & hold any photo to Save to Photos' : '';
+holdTip.textContent = isApple ? '💡 Tap to mark photos & save, or press & hold any photo' : '';
 mySnaps.forEach(s => {
 const div = document.createElement('div');
 const isSel = selectedSnapIds.has(s.id);
@@ -291,20 +285,6 @@ renderSnapsGrid();
 async function saveMarkedSnaps() {
 if (selectedSnapIds.size === 0) return;
 const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
-if (isApple) {
-const grid = document.getElementById('snapGrid');
-grid.className = 'ios-save-list';
-grid.textContent = '';
-chosen.forEach(c => {
-const img = document.createElement('img');
-img.src = toBlobUrl(c.dataUrl, c.fName);
-grid.appendChild(img);
-});
-document.getElementById('snapsSub').textContent = 'Press and hold each photo below → tap "Save to Photos":';
-document.getElementById('snapsHoldTip').textContent = '👆 Press & hold each image below → Save to Photos';
-document.getElementById('snapsControls').style.display = 'none';
-return;
-}
 await saveFilesToDevice(chosen);
 }
 async function clearHistoryVault() {
@@ -347,7 +327,7 @@ const item = pendingReview;
 pendingReview = null;
 document.getElementById('reviewBox').style.display = 'none';
 document.getElementById('mainBtns').style.display = 'block';
-if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
+if (alsoSaveToPhone) saveFilesToDevice([item]);
 if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
 totalQueued++;
 saveToVault(item);
@@ -393,9 +373,9 @@ const holdTip = document.getElementById('holdTip');
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (failedCam.length > 0) {
 offArea.style.display = 'block';
-saveBtn.style.display = isApple ? 'none' : 'block';
+saveBtn.style.display = 'block';
 saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
-holdTip.textContent = isApple ? '👆 Press & hold photo below → Save to Photos' : '';
+holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
 offList.textContent = '';
 failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
 } else {
@@ -420,6 +400,15 @@ for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
 async function saveFilesToDevice(items) {
+if (isApple && navigator.share) {
+try {
+const freshFiles = items.map(it => buildFileObj(it.dataUrl, it.fName));
+await navigator.share({ files: freshFiles });
+return;
+} catch (e) {
+if (e.name === 'AbortError') return;
+}
+}
 items.forEach(it => {
 const a = document.createElement('a');
 a.href = toBlobUrl(it.dataUrl, it.fName);
@@ -431,7 +420,7 @@ document.body.removeChild(a);
 }
 async function saveOfflineBatch() {
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (!failedCam.length || isApple) return;
+if (!failedCam.length) return;
 await saveFilesToDevice(failedCam);
 }
 async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
@@ -565,6 +554,6 @@ img.onerror = () => res(e.target.result); img.src = e.target.result;
 rd.readAsDataURL(file);
 });
 }
-  </script>
+      </script>
 </body>
 </html>
