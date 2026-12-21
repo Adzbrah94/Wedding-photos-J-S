@@ -357,7 +357,7 @@ img.onload = () => {
 const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
 const putImg = (x, y, dw, dh) => { ctx.save(); if (flt !== 'none') ctx.filter = flt; ctx.drawImage(img, x, y, dw, dh); ctx.restore(); };
 const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
-const TIME = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toUpperCase();
+const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
 const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
 if (ovl === 'polaroid') {
 const b = Math.round(m * 0.055), bot = Math.round(m * 0.22);
