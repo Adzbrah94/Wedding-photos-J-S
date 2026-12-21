@@ -67,14 +67,14 @@
     <button type="button" class="pill" data-f="saturate(1.25) contrast(1.1)" data-o="vegas" onclick="pickFilter(this)">🎰 Jackpot</button>
   </div>
   <div id="status"></div>
+    <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="enqueueFiles(this.files, true); this.value='';"></label>
+  <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueFiles(this.files, false); this.value='';"></label>
   <div id="previewArea">
     <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveBatchToRoll()">📲 Save to Camera Roll</button>
     <div id="holdTip" class="hold-tip"></div>
     <div id="previewList"></div>
   </div>
   <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
-  <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="enqueueFiles(this.files, true); this.value='';"></label>
-  <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueFiles(this.files, false); this.value='';"></label>
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
