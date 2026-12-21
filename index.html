@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="J&S Wedding">
+  <meta name="theme-color" content="#2c3e50">
+  <link rel="manifest" href="./manifest.json">
+  <title>Jarod & Sophie's Wedding 2027</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 18px 14px 40px 14px; background: #faf9f6; color: #333; max-width: 480px; margin: auto; overflow-x: hidden; }
+    h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0 4px 0; color: #2c3e50; }
+    .sub { color: #666; margin: 0 0 12px 0; font-size: 0.9rem; }
+    .install-tip { background: #eef3f7; border: 1px solid #cbd6e2; color: #2c3e50; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 12px; display: none; }
+    .name-input { width: 100%; box-sizing: border-box; padding: 11px; border: 2px solid #dcdde1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 11px; text-align: center; background: #fff; }
+    .filters { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 13px; }
+    .pill { padding: 7px 11px; border-radius: 18px; border: 1.5px solid #2c3e50; background: #fff; color: #2c3e50; font-size: 0.82rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+    .pill.active { background: #2c3e50; color: #fff; }
+    .btn { display: block; background: #2c3e50; color: #fff; padding: 14px; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; border: none; width: 100%; box-sizing: border-box; margin-bottom: 9px; }
+    .btn-sec { background: #fff; color: #2c3e50; border: 2px solid #2c3e50; }
+    .btn-save { background: #27ae60; margin-bottom: 8px; display: none; }
+    .btn-retry { background: #e67e22; display: none; }
+    input[type="file"] { display: none; }
+    #status { margin: 8px 0 10px 0; font-size: 0.92rem; line-height: 1.4; }
+    .warn-box { background: #fff3cd; border: 1.5px solid #e67e22; color: #7a4900; padding: 10px; border-radius: 8px; font-weight: 600; }
+    #previewArea { margin: 8px 0 10px 0; display: none; }
+    .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px 0; }
+    #previewList img { max-width: 100%; max-height: 180px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); margin: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Jarod & Sophie</h1>
+  <p class="sub">20th February 2027 • Snap or upload photos straight to our album</p>
+  <div id="installTip" class="install-tip"></div>
+  <input type="text" id="guestName" class="name-input" placeholder="Your Name (optional)">
+  <div class="filters">
+    <button type="button" class="pill active" data-f="none" data-o="none" onclick="pickFilter(this)">✨ Original</button>
+    <button type="button" class="pill" data-f="contrast(1.06) saturate(1.12)" data-o="polaroid" onclick="pickFilter(this)">🤍 Polaroid</button>
+    <button type="button" class="pill" data-f="grayscale(1) contrast(1.2)" data-o="none" onclick="pickFilter(this)">🖤 B&W</button>
+    <button type="button" class="pill" data-f="contrast(1.1) saturate(1.2) sepia(0.15)" data-o="film" onclick="pickFilter(this)">🎞️ 35mm Film</button>
+    <button type="button" class="pill" data-f="contrast(1.08) saturate(1.15)" data-o="cam" onclick="pickFilter(this)">📹 Camcorder</button>
+    <button type="button" class="pill" data-f="brightness(1.04) saturate(1.15)" data-o="heart" onclick="pickFilter(this)">💕 Heart Glow</button>
+    <button type="button" class="pill" data-f="contrast(1.15) saturate(0.85)" data-o="mugshot" onclick="pickFilter(this)">🚔 Mugshot</button>
+    <button type="button" class="pill" data-f="sepia(0.75) contrast(1.15)" data-o="wanted" onclick="pickFilter(this)">🤠 Wanted</button>
+    <button type="button" class="pill" data-f="saturate(1.25) contrast(1.1)" data-o="vegas" onclick="pickFilter(this)">🎰 Jackpot</button>
+  </div>
+  <div id="status"></div>
+  <div id="previewArea">
+    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveBatchToRoll()">📲 Save to Camera Roll</button>
+    <div id="holdTip" class="hold-tip"></div>
+    <div id="previewList"></div>
+  </div>
+  <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
+  <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="enqueueFiles(this.files, true); this.value='';"></label>
+  <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueFiles(this.files, false); this.value='';"></label>
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
+    const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
+    let curF = 'none', curO = 'none', lastCamItem = null;
+    let queue = [], failed = [], activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
+    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    if (!isStandalone) {
+      const tip = document.getElementById('installTip');
+      tip.style.display = 'block';
+      tip.innerHTML = isApple
+        ? '💡 <b>Works Offline:</b> Tap Safari\'s <b>Share (□↑) → Add to Home Screen</b> to save this camera app for zero-signal areas!'
+        : '💡 <b>Works Offline:</b> Tap browser menu <b>⋮ → Add to Home screen / Install app</b> to use offline all night!';
+    }
+
+    const nameEl = document.getElementById('guestName');
+    try { nameEl.value = localStorage.getItem('wGuest') || ''; nameEl.oninput = () => localStorage.setItem('wGuest', nameEl.value.trim()); } catch (e) {}
+
+    window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
+    setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
+
+    function pickFilter(btn) {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
+    }
+
+    function enqueueFiles(files, isCam) {
+      if (!files.length) return;
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      const ovl = curO !== 'none' ? curO : (isCam ? 'stamp' : 'none');
+      Array.from(files).forEach((file, idx) => {
+        queue.push({ file, isCam, f: curF, o: ovl, seq: ++totalQueued + '_' + idx });
+      });
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function retryFailed() {
+      if (!failed.length) return;
+      const retryItems = failed.splice(0, failed.length);
+      totalDone = Math.max(0, totalDone - retryItems.length);
+      retryItems.forEach(it => queue.push(it));
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function renderPreviews(itemsToShow) {
+      const list = document.getElementById('previewList');
+      list.innerHTML = '';
+      itemsToShow.forEach(it => {
+        if (!it || !it.dataUrl) return;
+        const img = document.createElement('img');
+        img.src = it.dataUrl;
+        list.appendChild(img);
+      });
+      if (itemsToShow.length > 0) document.getElementById('previewArea').style.display = 'block';
+    }
+
+    function refreshStatus() {
+      const st = document.getElementById('status');
+      const saveBtn = document.getElementById('saveAllBtn');
+      const holdTip = document.getElementById('holdTip');
+      const failedCam = failed.filter(it => it.isCam && it.fileObj);
+
+      if (failedCam.length > 0) {
+        saveBtn.style.display = 'block';
+        saveBtn.textContent = failedCam.length > 1
+          ? '📲 Save All (' + failedCam.length + ') Photos to Camera Roll'
+          : '📲 Save Photo to Camera Roll';
+        holdTip.textContent = 'Tap above → Save Image (or press & hold photo)';
+        renderPreviews(failedCam);
+      } else if (lastCamItem) {
+        saveBtn.style.display = 'block';
+        saveBtn.textContent = '📲 Save to Camera Roll';
+        holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
+        renderPreviews([lastCamItem]);
+      } else {
+        saveBtn.style.display = 'none';
+      }
+
+      if (activeWorkers > 0 || queue.length > 0) {
+        st.className = '';
+        st.innerHTML = '⚡ Uploading <b>' + totalDone + ' of ' + totalQueued + '</b> in background... (keep snapping!)';
+      } else if (failed.length > 0) {
+        st.className = 'warn-box';
+        st.innerHTML = '📵 No connection — <b>' + failed.length + '</b> photo(s) couldn\'t upload after 2 tries. Please save to your Camera Roll below and upload later when you have signal!';
+        document.getElementById('retryBtn').style.display = 'block';
+      } else if (totalQueued > 0) {
+        st.className = '';
+        st.innerHTML = '✅ All <b>' + totalOk + '</b> file(s) uploaded! Thank you!';
+      }
+    }
+
+    function buildFileObj(dataUrl, fileName) {
+      const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
+for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
+return new File([u8], fileName, { type: mime });
+}
+async function saveBatchToRoll() {
+const failedCam = failed.filter(it => it.isCam && it.fileObj);
+const items = failedCam.length > 0 ? failedCam : (lastCamItem ? [lastCamItem] : []);
+if (!items.length) return;
+const filesToShare = items.map(it => it.fileObj);
+if (navigator.share) {
+try {
+await navigator.share({ files: filesToShare });
+return;
+} catch (e) {
+if (e.name === 'AbortError') return;
+}
+}
+if (!isApple) {
+items.forEach(it => {
+const a = document.createElement('a'); a.href = it.dataUrl; a.download = it.fName;
+document.body.appendChild(a); a.click(); document.body.removeChild(a);
+});
+} else {
+document.getElementById('holdTip').textContent = '👆 Press and hold the photo below, then tap "Save to Photos"!';
+}
+}
+async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
+const res = await fetch(SCRIPT_URL, {
+method: 'POST',
+headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
+});
+if (!res.ok) throw new Error('HTTP ' + res.status);
+return await res.json();
+}
+async function spawnWorker() {
+activeWorkers++;
+try {
+while (queue.length > 0) {
+const it = queue.shift();
+const f = it.file;
+const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
+const fName = it.fName || (guest + '' + (f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : f.name));
+it.fName = fName;
+if (!it.dataUrl) {
+const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
+it.dataUrl = (isImg && (it.f !== 'none' || it.o !== 'none')) ? await drawPhoto(f, it.f, it.o) : await readB64(f);
+if (it.isCam) {
+it.fileObj = buildFileObj(it.dataUrl, fName);
+lastCamItem = it;
+refreshStatus();
+if (!isApple) {
+const a = document.createElement('a'); a.href = it.dataUrl; a.download = fName;
+document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+}
+}
+let sent = false;
+for (let t = 1; t <= 2; t++) {
+if (t > 1) await new Promise(r => setTimeout(r, 1500));
+try {
+const res = await sendPhotoToDrive(it.dataUrl, fName, f.type);
+if (res && res.success) { sent = true; totalOk++; break; }
+} catch (e) {}
+}
+if (!sent) failed.push(it);
+totalDone++;
+refreshStatus();
+}
+} finally {
+activeWorkers--;
+refreshStatus();
+}
+}
+function drawPhoto(file, flt, ovl) {
+return new Promise(res => {
+const rd = new FileReader();
+rd.onload = e => {
+const img = new Image();
+img.onload = () => {
+const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
+const putImg = (x, y, dw, dh) => { ctx.save(); if (flt !== 'none') ctx.filter = flt; ctx.drawImage(img, x, y, dw, dh); ctx.restore(); };
+const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
+if (ovl === 'polaroid') {
+const b = Math.round(m * 0.055), bot = Math.round(m * 0.22);
+c.width = w + b * 2; c.height = h + b + bot;
+ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height); putImg(b, b, w, h);
+txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
+txt(DATE.toUpperCase(), c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.18) + 'px sans-serif', '#666');
+} else if (ovl === 'film') {
+const bar = Math.round(h * 0.11); c.width = w; c.height = h + bar * 2;
+ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w, h);
+ctx.fillStyle = '#faf9f6';
+const step = Math.round(bar * 0.75), hw = Math.round(step * 0.45), hh = Math.round(bar * 0.42);
+for (let x = Math.round(step * 0.3); x < w - hw; x += step) { ctx.fillRect(x, Math.round(bar * 0.16), hw, hh); ctx.fillRect(x, h + bar + Math.round(bar * 0.42), hw, hh); }
+txt(TITLE.toUpperCase() + ' • ' + DATE.toUpperCase(), w / 2, h + bar + Math.round(bar * 0.28), '700 ' + Math.round(bar * 0.2) + 'px monospace', '#f39c12');
+} else if (ovl === 'cam') {
+c.width = w; c.height = h; putImg(0, 0, w, h);
+const pad = Math.round(m * 0.06), len = Math.round(m * 0.08);
+ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.006));
+[[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(pt => {
+ctx.beginPath(); ctx.moveTo(pt.at(0) + len * pt.at(2), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1) + len * pt.at(3)); ctx.stroke();
+});
+ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(pad + Math.round(m * 0.03), pad + Math.round(m * 0.03), Math.round(m * 0.016), 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
+ctx.fillText('REC  20.02.2027', pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
+txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
+} else if (ovl === 'heart') {
+c.width = w; c.height = h; putImg(0, 0, w, h);
+ctx.save(); ctx.beginPath();
+const cx = w / 2, cy = h * 0.46, s = m * 0.65;
+ctx.moveTo(cx, cy + s * 0.85);
+ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
+ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
+ctx.rect(w, 0, -w, h); ctx.fillStyle = 'rgba(255, 228, 235, 0.72)'; ctx.fill(); ctx.restore();
+txt('♥ ' + TITLE + ' • ' + DATE + ' ♥', w / 2, h - Math.round(m * 0.04), 'italic 700 ' + Math.round(m * 0.034) + 'px Georgia, serif', '#8e244d');
+} else if (ovl === 'mugshot') {
+const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
+const charge = charges.at(Math.floor(Math.random() * charges.length));
+const bot = Math.round(m * 0.24); c.width = w; c.height = h + bot; putImg(0, 0, w, h);
+ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(2, Math.round(m * 0.003));
+for (let y = Math.round(h * 0.12); y < h; y += Math.round(h * 0.12)) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, h, w, bot);
+ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.005)); ctx.strokeRect(bot * 0.12, h + bot * 0.12, w - bot * 0.24, bot * 0.76);
+txt(charge, w / 2, h + bot * 0.48, '800 ' + Math.round(bot * 0.21) + 'px monospace', '#fff');
+txt(TITLE.toUpperCase() + ' • 20-02-2027', w / 2, h + bot * 0.76, '600 ' + Math.round(bot * 0.16) + 'px monospace', '#f1c40f');
+} else if (ovl === 'wanted') {
+const b = Math.round(m * 0.07), top = Math.round(m * 0.22), bot = Math.round(m * 0.24);
+c.width = w + b * 2; c.height = h + top + bot;
+ctx.fillStyle = '#e6d3a7'; ctx.fillRect(0, 0, c.width, c.height);
+ctx.strokeStyle = '#4a2e15'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008)); ctx.strokeRect(b * 0.4, b * 0.4, c.width - b * 0.8, c.height - b * 0.8);
+putImg(b, top, w, h);
+txt('WANTED', c.width / 2, top * 0.62, '900 ' + Math.round(top * 0.55) + 'px Georgia, serif', '#4a2e15');
+txt('FOR EXCESSIVE DANCING & OPEN BAR SHENANIGANS', c.width / 2, top * 0.88, '700 ' + Math.round(top * 0.14) + 'px Georgia, serif', '#4a2e15');
+txt('REWARD: ONE MORE DRINK', c.width / 2, h + top + bot * 0.44, '800 ' + Math.round(bot * 0.24) + 'px Georgia, serif', '#4a2e15');
+txt(TITLE.toUpperCase() + ' • ' + DATE.toUpperCase(), c.width / 2, h + top + bot * 0.76, '700 ' + Math.round(bot * 0.16) + 'px Georgia, serif', '#6e4724');
+} else if (ovl === 'vegas') {
+const b = Math.round(m * 0.08), bot = Math.round(m * 0.2);
+c.width = w + b * 2; c.height = h + b + bot;
+ctx.fillStyle = '#7b0d1e'; ctx.fillRect(0, 0, c.width, c.height);
+ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008)); ctx.strokeRect(b * 0.35, b * 0.35, c.width - b * 0.7, c.height - b * 0.7);
+putImg(b, b, w, h); ctx.fillStyle = '#fff59d';
+for (let x = b * 0.6; x < c.width - b * 0.4; x += b * 0.55) { ctx.beginPath(); ctx.arc(x, b * 0.5, b * 0.14, 0, Math.PI * 2); ctx.fill(); }
+txt('★ JACKPOT • ' + TITLE.toUpperCase() + ' ★', c.width / 2, h + b + bot * 0.46, '800 ' + Math.round(bot * 0.24) + 'px sans-serif', '#f1c40f');
+txt('LUCKY IN LOVE • ' + DATE.toUpperCase(), c.width / 2, h + b + bot * 0.78, '700 ' + Math.round(bot * 0.18) + 'px sans-serif', '#fff');
+} else {
+c.width = w; c.height = h; putImg(0, 0, w, h);
+if (ovl === 'stamp') {
+const bh = Math.round(h * 0.18), g = ctx.createLinearGradient(0, h - bh, 0, h);
+g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
+ctx.fillStyle = g; ctx.fillRect(0, h - bh, w, bh);
+ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.round(m * 0.012);
+txt(TITLE, w / 2, h - Math.round(m * 0.068), 'italic 600 ' + Math.round(m * 0.044) + 'px Georgia, serif', '#fff');
+txt(DATE.toUpperCase(), w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.026) + 'px sans-serif', '#fff');
+}
+}
+res(c.toDataURL('image/jpeg', 0.98));
+};
+img.onerror = () => res(e.target.result); img.src = e.target.result;
+};
+rd.readAsDataURL(file);
+});
+}
+        function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+  </script>
+</body>
+</html>
