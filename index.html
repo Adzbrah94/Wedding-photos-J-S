@@ -38,7 +38,7 @@
     #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; }
     #offlineArea { margin: 8px 0 10px; display: none; }
-    .hold-tip { font-size: 0.82rem; color: #27ae60; font-weight: 600; margin: 4px 0 6px; text-align: center; }
+    .hold-tip { font-size: 0.84rem; color: #27ae60; font-weight: 600; margin: 4px 0 8px; text-align: center; }
     #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; margin: 4px; }
     .snap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
     .snap-item { position: relative; border-radius: 8px; overflow: hidden; border: 3px solid transparent; cursor: pointer; background: #f0f0f0; }
@@ -48,6 +48,7 @@
     .snap-item.selected .snap-badge { background: #27ae60; }
     .snap-actions { display: flex; gap: 8px; margin-bottom: 8px; }
     .snap-actions .btn { margin-bottom: 0; padding: 11px 10px; font-size: 0.88rem; }
+    .ios-save-list img { width: 100%; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
   </style>
 </head>
 <body>
@@ -72,10 +73,12 @@
       <p id="snapsSub">Tap photos to mark them, then save to your phone:</p>
       <div id="snapsHoldTip" class="hold-tip"></div>
       <div id="snapGrid" class="snap-grid"></div>
-      <button type="button" id="saveMarkedBtn" class="btn btn-both" onclick="saveMarkedSnaps()">📲 Save Selected (0) to Phone</button>
-      <div class="snap-actions">
-        <button type="button" class="btn btn-sec" onclick="toggleSelectAllSnaps()">☑️ Select All</button>
-        <button type="button" class="btn btn-del" onclick="clearHistoryVault()">🗑️ Clear</button>
+      <div id="snapsControls">
+        <button type="button" id="saveMarkedBtn" class="btn btn-both" onclick="saveMarkedSnaps()">📲 Save Selected (0) to Phone</button>
+        <div class="snap-actions">
+          <button type="button" class="btn btn-sec" onclick="toggleSelectAllSnaps()">☑️ Select All</button>
+          <button type="button" class="btn btn-del" onclick="clearHistoryVault()">🗑️ Clear</button>
+        </div>
       </div>
       <button type="button" class="btn" style="margin-top:8px;margin-bottom:0;" onclick="document.getElementById('snapsModal').style.display='none'">Close</button>
     </div>
@@ -120,9 +123,9 @@
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
     const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
-    let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
-    let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
-    let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
+let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
+let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
+let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
 const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 if (isApple) {
@@ -228,6 +231,8 @@ if (navigator.onLine !== false) retryFailed();
 loadVaultOnBoot();
 function openMySnaps() {
 selectedSnapIds.clear();
+document.getElementById('snapsControls').style.display = 'block';
+document.getElementById('snapsSub').textContent = 'Tap photos to mark them, then save to your phone:';
 renderSnapsGrid();
 document.getElementById('snapsModal').style.display = 'flex';
 }
@@ -235,8 +240,9 @@ function renderSnapsGrid() {
 const grid = document.getElementById('snapGrid');
 const saveBtn = document.getElementById('saveMarkedBtn');
 const holdTip = document.getElementById('snapsHoldTip');
+grid.className = 'snap-grid';
 grid.innerHTML = '';
-holdTip.textContent = isApple ? '💡 Tap to mark & share, or press & hold any photo to Save to Photos' : '';
+holdTip.textContent = isApple ? '💡 Tap to mark photos, or press & hold any photo to Save to Photos' : '';
 mySnaps.forEach(s => {
 const div = document.createElement('div');
 const isSel = selectedSnapIds.has(s.id);
@@ -266,6 +272,20 @@ renderSnapsGrid();
 async function saveMarkedSnaps() {
 if (selectedSnapIds.size === 0) return;
 const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
+if (isApple) {
+const grid = document.getElementById('snapGrid');
+grid.className = 'ios-save-list';
+grid.innerHTML = '';
+chosen.forEach(c => {
+const img = document.createElement('img');
+img.src = c.dataUrl;
+grid.appendChild(img);
+});
+document.getElementById('snapsSub').textContent = 'Press and hold each photo below → tap "Save to Photos":';
+document.getElementById('snapsHoldTip').textContent = '👆 Apple requires pressing & holding each image to save to Camera Roll';
+document.getElementById('snapsControls').style.display = 'none';
+return;
+}
 await saveFilesToDevice(chosen);
 }
 async function clearHistoryVault() {
@@ -358,7 +378,7 @@ if (failedCam.length > 0) {
 offArea.style.display = 'block';
 saveBtn.style.display = 'block';
 saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
-holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
+holdTip.textContent = isApple ? '👆 Press & hold photo below to save to Apple Photos' : '';
 offList.innerHTML = '';
 failedCam.forEach(it => { const img = document.createElement('img'); img.src = it.dataUrl; offList.appendChild(img); });
 } else {
@@ -383,19 +403,6 @@ for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
 async function saveFilesToDevice(items) {
-if (isApple) {
-if (navigator.share) {
-try {
-const freshFiles = items.map(it => buildFileObj(it.dataUrl, it.fName));
-await navigator.share({ files: freshFiles });
-return;
-} catch (e) {
-if (e.name === 'AbortError') return;
-}
-}
-document.getElementById('snapsHoldTip').textContent = '👆 Press and hold any photo below, then tap "Save to Photos":';
-return;
-}
 items.forEach(it => {
 const a = document.createElement('a');
 a.href = it.dataUrl;
@@ -408,8 +415,11 @@ document.body.removeChild(a);
 async function saveOfflineBatch() {
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
 if (!failedCam.length) return;
+if (isApple) {
+document.getElementById('holdTip').textContent = '👆 Press and hold each photo below, then tap "Save to Photos":';
+return;
+}
 await saveFilesToDevice(failedCam);
-if (isApple) document.getElementById('holdTip').textContent = '👆 Press and hold any photo below, then tap "Save to Photos"!';
 }
 async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
 const res = await fetch(SCRIPT_URL, {
@@ -542,6 +552,6 @@ img.onerror = () => res(e.target.result); img.src = e.target.result;
 rd.readAsDataURL(file);
 });
 }
-  </script>
+      </script>
 </body>
 </html>
