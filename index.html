@@ -108,13 +108,18 @@
       deferredPrompt = e;
       if (!isStandalone) installBtn.style.display = 'block';
     });
-    window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; deferredPrompt = null; });
+    function onAppInstalled() {
+      installBtn.style.display = 'none'; deferredPrompt = null;
+      document.body.innerHTML = '<div style="padding:40px 20px;"><h1>✅ App Installed!</h1><p style="font-size:1.05rem;line-height:1.5;color:#333;">Close this browser tab and tap the black &amp; gold <b>J &amp; S</b> icon on your Home Screen to open your offline camera app.</p></div>';
+      try { window.close(); } catch (e) {}
+    }
+    window.addEventListener('appinstalled', onAppInstalled);
 
     async function triggerInstall() {
       if (deferredPrompt) {
         deferredPrompt.prompt();
         const choice = await deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') installBtn.style.display = 'none';
+        if (choice && choice.outcome === 'accepted') onAppInstalled();
         deferredPrompt = null;
       } else {
         if (!isApple) {
