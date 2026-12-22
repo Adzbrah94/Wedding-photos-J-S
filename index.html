@@ -368,7 +368,8 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       vidEl.onloadedmetadata = async () => {
         if (vidEl.duration && vidEl.duration > 31.5) {
           URL.revokeObjectURL(blobUrl);
-          vidEl.src = '';
+         vidEl.removeAttribute('src');
+vidEl.load();
           st.className = 'warn-box';
           st.textContent = '⏱️ Video is ' + Math.round(vidEl.duration) + 's — please keep clips to 30 seconds max!';
           return;
@@ -404,10 +405,6 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         vidEl.style.display = 'block';
         document.getElementById('reviewBox').style.display = 'block';
         document.getElementById('mainBtns').style.display = 'none';
-      };
-      vidEl.onerror = () => {
-        st.className = 'warn-box';
-        st.textContent = '⚠️ Could not load video preview. Please try recording again.';
       };
       vidEl.src = blobUrl;
     }
@@ -464,7 +461,8 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       const vidEl = document.getElementById('reviewVid');
       vidEl.pause();
       vidEl.style.display = 'none';
-      vidEl.src = '';
+          vidEl.removeAttribute('src');
+      vidEl.load();
       document.getElementById('reviewBox').style.display = 'none';
       document.getElementById('mainBtns').style.display = 'block';
 
@@ -485,7 +483,8 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       pendingReview = null;
       const vidEl = document.getElementById('reviewVid');
       vidEl.pause();
-      vidEl.style.display = 'none';
+           vidEl.removeAttribute('src');
+      vidEl.load();
       vidEl.src = '';
       document.getElementById('reviewBox').style.display = 'none';
       document.getElementById('mainBtns').style.display = 'block';
