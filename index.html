@@ -387,7 +387,7 @@ saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.lengt
 holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
 offList.textContent = '';
 failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
-} else {
+} else if (!iosManualSaveActive) {
 offArea.style.display = 'none';
 saveBtn.style.display = 'none';
 }
@@ -408,9 +408,11 @@ const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
+    let iosManualSaveActive = false;
     async function saveFilesToDevice(items) {
       if (isApple) {
         const offArea = document.getElementById('offlineArea');
+        iosManualSaveActive = true;
         const offList = document.getElementById('offlineList');
         const holdTip = document.getElementById('holdTip');
         const saveBtn = document.getElementById('saveAllBtn');
