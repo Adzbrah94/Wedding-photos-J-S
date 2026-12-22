@@ -58,13 +58,12 @@
     <div class="modal-card">
       <h3>Install J&S Wedding Camera</h3>
       <p>Save this app to your Home Screen so it works offline all night:</p>
-      <div class="step-row"><b>1.</b> Tap the <b>Share icon (□↑)</b> at the bottom of Safari.</div>
-      <div class="step-row"><b>2.</b> Scroll down and tap <b>Add to Home Screen</b>.</div>
+      <div class="step-row"><b>1.</b> Tap the <b>Share icon (□↑)</b> (or <b>•••</b> menu) at the bottom of Safari.</div>
+      <div class="step-row"><b>2.</b> Tap <b>More (•••)</b> if needed, then tap <b>Add to Home Screen</b>.</div>
       <div class="step-row"><b>3.</b> Tap <b>Add</b> in the top-right corner.</div>
       <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
     </div>
   </div>
-
   <div id="snapsModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3>📂 My Wedding Snaps</h3>
@@ -409,9 +408,11 @@ const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
+    let iosShareUsed = false;
     async function saveFilesToDevice(items) {
       if (isApple) {
-        if (navigator.share) {
+        if (navigator.share && !iosShareUsed) {
+          iosShareUsed = true;
           try {
             const filesToShare = items.map(it => buildFileObj(it.dataUrl, it.fName));
             await navigator.share({ files: filesToShare });
@@ -420,7 +421,22 @@ return new File([u8], fileName, { type: mime });
             if (e.name === 'AbortError') return;
           }
         }
-        items.forEach(it => window.open(toBlobUrl(it.dataUrl, it.fName), '_blank'));
+        const offArea = document.getElementById('offlineArea');
+        const offList = document.getElementById('offlineList');
+        const holdTip = document.getElementById('holdTip');
+        offArea.style.display = 'block';
+        holdTip.textContent = '👆 Tap the photo below to open & Save to Photos:';
+        offList.textContent = '';
+        items.forEach(it => {
+          const a = document.createElement('a');
+          a.href = toBlobUrl(it.dataUrl, it.fName);
+          a.target = '_blank';
+          const img = document.createElement('img');
+          img.src = a.href;
+          a.appendChild(img);
+          offList.appendChild(a);
+        });
+        offArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
       items.forEach(it => {
