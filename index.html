@@ -112,12 +112,14 @@
   <div id="status"></div>
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
+    <video id="reviewVid" controls playsinline style="display:none;max-width:100%;max-height:290px;border-radius:8px;margin-bottom:10px;"></video>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
   </div>
   <div id="mainBtns">
     <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';"></label>
+    <label class="btn" id="vidBtn" style="background:#34495e;">🎥 Record Video (Max 30s)<input type="file" id="vidIn" accept="video/*" capture="environment" onchange="previewVideo(this.files); this.value='';"></label>
     <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
     <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
   </div>
@@ -329,46 +331,110 @@ function pickFilter(btn) {
 document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
 btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
 }
-async function previewCaptured(files) {
-if (!files.length) return;
-const file = files.item(0);
-const ovl = curO !== 'none' ? curO : 'stamp';
-const st = document.getElementById('status');
-st.className = '';
-st.textContent = '✨ Preparing preview...';
-const dataUrl = await drawPhoto(file, curF, ovl);
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
-const fName = guest + 'photo' + Date.now() + '.jpg';
-pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, fileObj: buildFileObj(dataUrl, fName) };
-st.textContent = '';
-document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
-document.getElementById('reviewBox').style.display = 'block';
-document.getElementById('mainBtns').style.display = 'none';
-}
-function confirmReview(alsoSaveToPhone) {
-if (!pendingReview) return;
-const item = pendingReview;
-pendingReview = null;
-document.getElementById('reviewBox').style.display = 'none';
-document.getElementById('mainBtns').style.display = 'block';
-if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
-if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-totalQueued++;
-saveToVault(item);
-if (!alsoSaveToPhone && !isApple) saveToHistory(item);
-queue.push(item);
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function retakeReview() {
-pendingReview = null;
-document.getElementById('reviewBox').style.display = 'none';
-document.getElementById('mainBtns').style.display = 'block';
-refreshStatus();
-document.getElementById('camIn').click();
-}
+    async function previewCaptured(files) {
+      if (!files.length) return;
+      const file = files.item(0);
+      const ovl = curO !== 'none' ? curO : 'stamp';
+      const st = document.getElementById('status');
+      st.className = '';
+      st.textContent = '✨ Preparing preview...';
+
+      const dataUrl = await drawPhoto(file, curF, ovl);
+      const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const fName = guest + '_photo_' + Date.now() + '.jpg';
+
+      pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isVid: false, fileObj: buildFileObj(dataUrl, fName) };
+      st.textContent = '';
+      document.getElementById('reviewVid').style.display = 'none';
+      document.getElementById('reviewVid').src = '';
+      const imgEl = document.getElementById('reviewImg');
+      imgEl.src = toBlobUrl(dataUrl, fName);
+      imgEl.style.display = 'inline-block';
+      document.getElementById('reviewBox').style.display = 'block';
+      document.getElementById('mainBtns').style.display = 'none';
+    }
+
+    async function previewVideo(files) {
+      if (!files.length) return;
+      const file = files.item(0);
+      const st = document.getElementById('status');
+      st.className = '';
+
+      if (file.size > 26 * 1024 * 1024) {
+        st.className = 'warn-box';
+        st.textContent = '⚠️ Video is too large (over 25 MB). Please record a shorter clip (under 30 seconds)!';
+        return;
+      }
+
+      st.textContent = '🎬 Checking video length...';
+      const blobUrl = URL.createObjectURL(file);
+      const vidEl = document.getElementById('reviewVid');
+
+      vidEl.onloadedmetadata = async () => {
+        if (vidEl.duration && vidEl.duration > 31.5) {
+          URL.revokeObjectURL(blobUrl);
+          vidEl.src = '';
+          st.className = 'warn-box';
+          st.textContent = '⏱️ Video is ' + Math.round(vidEl.duration) + 's — please keep clips to 30 seconds max!';
+          return;
+        }
+        const dataUrl = await readB64(file);
+        const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+        const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop() : 'mp4';
+        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const fName = guest + '_video_' + Date.now() + '.' + ext;
+
+        pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: file.type || 'video/mp4', isCam: false, isVid: true, fileObj: file };
+        st.textContent = '';
+        document.getElementById('reviewImg').style.display = 'none';
+        vidEl.style.display = 'block';
+        document.getElementById('reviewBox').style.display = 'block';
+        document.getElementById('mainBtns').style.display = 'none';
+      };
+      vidEl.onerror = () => {
+        st.className = 'warn-box';
+        st.textContent = '⚠️ Could not load video preview. Please try recording again.';
+      };
+      vidEl.src = blobUrl;
+    }
+
+    function confirmReview(alsoSaveToPhone) {
+      if (!pendingReview) return;
+      const item = pendingReview;
+      pendingReview = null;
+      const vidEl = document.getElementById('reviewVid');
+      vidEl.pause();
+      vidEl.style.display = 'none';
+      vidEl.src = '';
+      document.getElementById('reviewBox').style.display = 'none';
+      document.getElementById('mainBtns').style.display = 'block';
+
+      if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
+
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      totalQueued++;
+      saveToVault(item);
+      if (!alsoSaveToPhone && !isApple && !item.isVid) saveToHistory(item);
+      queue.push(item);
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function retakeReview() {
+      const wasVid = pendingReview && pendingReview.isVid;
+      pendingReview = null;
+      const vidEl = document.getElementById('reviewVid');
+      vidEl.pause();
+      vidEl.style.display = 'none';
+      vidEl.src = '';
+      document.getElementById('reviewBox').style.display = 'none';
+      document.getElementById('mainBtns').style.display = 'block';
+      refreshStatus();
+      document.getElementById(wasVid ? 'vidIn' : 'camIn').click();
+    }
+
 function enqueueGallery(files) {
 if (!files.length) return;
 if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
