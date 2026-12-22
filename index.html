@@ -360,14 +360,8 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       const file = files.item(0);
       const st = document.getElementById('status');
       st.className = '';
+      st.textContent = '🎬 Checking video...';
 
-      if (file.size > 26 * 1024 * 1024) {
-        st.className = 'warn-box';
-        st.textContent = '⚠️ Video is too large (over 25 MB). Please record a shorter clip (under 30 seconds)!';
-        return;
-      }
-
-      st.textContent = '🎬 Checking video length...';
       const blobUrl = URL.createObjectURL(file);
       const vidEl = document.getElementById('reviewVid');
 
@@ -379,13 +373,32 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
           st.textContent = '⏱️ Video is ' + Math.round(vidEl.duration) + 's — please keep clips to 30 seconds max!';
           return;
         }
-        const dataUrl = await readB64(file);
+
+        let finalFile = file;
+        let finalUrl = blobUrl;
+
+        if (file.size > 32 * 1024 * 1024) {
+          st.textContent = '⚡ Shrinking 4K video for fast upload (keep screen open)...';
+          try {
+            finalFile = await compressVideo(vidEl);
+            URL.revokeObjectURL(blobUrl);
+            finalUrl = URL.createObjectURL(finalFile);
+            vidEl.onloadedmetadata = null;
+            vidEl.src = finalUrl;
+          } catch (e) {
+            st.className = 'warn-box';
+            st.textContent = '⚠️ Video is too large (4K). Switch camera to FHD/1080p or record a shorter clip!';
+            return;
+          }
+        }
+
+        const dataUrl = await readB64(finalFile);
         const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
-        const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop() : 'mp4';
+        const ext = (finalFile.name && finalFile.name.includes('.')) ? finalFile.name.split('.').pop() : 'mp4';
         const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         const fName = guest + '_video_' + Date.now() + '.' + ext;
 
-        pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: file.type || 'video/mp4', isCam: false, isVid: true, fileObj: file };
+        pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: finalFile.type || 'video/mp4', isCam: false, isVid: true, fileObj: finalFile };
         st.textContent = '';
         document.getElementById('reviewImg').style.display = 'none';
         vidEl.style.display = 'block';
@@ -397,6 +410,47 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         st.textContent = '⚠️ Could not load video preview. Please try recording again.';
       };
       vidEl.src = blobUrl;
+    }
+
+    function compressVideo(srcVid) {
+      return new Promise((res, rej) => {
+        const scale = Math.min(1, 720 / Math.max(srcVid.videoWidth || 1280, srcVid.videoHeight || 720));
+        const cw = Math.round((srcVid.videoWidth || 1280) * scale);
+        const ch = Math.round((srcVid.videoHeight || 720) * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = cw; canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        const stream = canvas.captureStream(24);
+
+        try {
+          const vStream = srcVid.captureStream ? srcVid.captureStream() : (srcVid.mozCaptureStream ? srcVid.mozCaptureStream() : null);
+          if (vStream) vStream.getAudioTracks().forEach(t => stream.addTrack(t));
+        } catch (e) {}
+
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1800000 });
+        const chunks = [];
+        rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          if (blob.size > 35 * 1024 * 1024) return rej(new Error('Still too big'));
+          res(new File([blob], 'clip.webm', { type: 'video/webm' }));
+        };
+        rec.onerror = rej;
+
+        srcVid.currentTime = 0;
+        srcVid.muted = true;
+        srcVid.play().then(() => {
+          rec.start();
+          const draw = () => {
+            if (srcVid.paused || srcVid.ended) { if (rec.state !== 'inactive') rec.stop(); return; }
+            ctx.drawImage(srcVid, 0, 0, cw, ch);
+            requestAnimationFrame(draw);
+          };
+          draw();
+          srcVid.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
+        }).catch(rej);
+      });
     }
 
     function confirmReview(alsoSaveToPhone) {
