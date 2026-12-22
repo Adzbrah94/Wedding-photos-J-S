@@ -412,8 +412,10 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       vidEl.src = blobUrl;
     }
 
-    function compressVideo(srcVid) {
+        function compressVideo(srcVid) {
       return new Promise((res, rej) => {
+        const prevStyle = srcVid.style.cssText;
+        srcVid.style.cssText = 'display:block;position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
         const scale = Math.min(1, 720 / Math.max(srcVid.videoWidth || 1280, srcVid.videoHeight || 720));
         const cw = Math.round((srcVid.videoWidth || 1280) * scale);
         const ch = Math.round((srcVid.videoHeight || 720) * scale);
@@ -428,15 +430,17 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         } catch (e) {}
 
         const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
-        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1800000 });
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1500000 });
         const chunks = [];
         rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
         rec.onstop = () => {
+          srcVid.style.cssText = prevStyle;
+          srcVid.muted = false;
           const blob = new Blob(chunks, { type: 'video/webm' });
           if (blob.size > 35 * 1024 * 1024) return rej(new Error('Still too big'));
           res(new File([blob], 'clip.webm', { type: 'video/webm' }));
         };
-        rec.onerror = rej;
+        rec.onerror = err => { srcVid.style.cssText = prevStyle; srcVid.muted = false; rej(err); };
 
         srcVid.currentTime = 0;
         srcVid.muted = true;
@@ -449,7 +453,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
           };
           draw();
           srcVid.onended = () => { if (rec.state !== 'inactive') rec.stop(); };
-        }).catch(rej);
+        }).catch(err => { srcVid.style.cssText = prevStyle; srcVid.muted = false; rej(err); });
       });
     }
 
