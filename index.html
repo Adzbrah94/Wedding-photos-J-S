@@ -491,13 +491,11 @@ refreshStatus();
             const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
 
             if (ovl === 'polaroid') {
-              const pQuotes = ['BEST NIGHT EVER', 'WE CAME FOR THE CAKE', 'OPEN BAR VIP', 'DANCE FLOOR LEGENDS', 'SORRY IN ADVANCE', 'PROOF WE DRESSED UP', 'SHAKEN, NOT STIRRED', 'ONE MORE DRINK', 'TOO GLAM TO GIVE A DAMN', 'CELEBRATING LOVE'];
-              const pQuote = pQuotes.at(Math.floor(Math.random() * pQuotes.length));
-              const b = Math.round(m * 0.055), bot = Math.round(m * 0.24);
+              const b = Math.round(m * 0.055), bot = Math.round(m * 0.22);
               c.width = w + b * 2; c.height = h + b + bot;
               ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height); putImg(b, b, w, h);
-              txt(pQuote, c.width / 2, h + b + bot * 0.44, 'italic 700 ' + Math.round(bot * 0.24) + 'px Georgia, serif', '#2c3e50');
-              txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.14) + 'px sans-serif', '#666');
+              txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
+              txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
             } else if (ovl === 'film') {
               const bar = Math.round(h * 0.11); c.width = w; c.height = h + bar * 2;
               ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w, h);
@@ -519,7 +517,7 @@ refreshStatus();
             } else if (ovl === 'heart') {
               c.width = w; c.height = h; putImg(0, 0, w, h);
               ctx.save(); ctx.beginPath();
-              const cx = w / 2, cy = h * 0.45, s = m * 0.44;
+              const cx = w / 2, cy = h * 0.44, s = m * 0.56;
               ctx.moveTo(cx, cy + s * 0.85);
               ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
               ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
@@ -532,34 +530,47 @@ refreshStatus();
             } else if (ovl === 'mugshot') {
               const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
               const charge = charges.at(Math.floor(Math.random() * charges.length));
-              const bot = Math.round(m * 0.24); c.width = w; c.height = h + bot; putImg(0, 0, w, h);
+              const bot = Math.round(m * 0.28); c.width = w; c.height = h + bot; putImg(0, 0, w, h);
               ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(2, Math.round(m * 0.003));
               for (let y = Math.round(h * 0.12); y < h; y += Math.round(h * 0.12)) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
               ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, h, w, bot);
-              ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.005)); ctx.strokeRect(bot * 0.12, h + bot * 0.12, w - bot * 0.24, bot * 0.76);
-              txt(charge, w / 2, h + bot * 0.48, '800 ' + Math.round(bot * 0.21) + 'px monospace', '#fff');
-              txt(TITLE.toUpperCase() + ' • 20-02-2027 • ' + TIME, w / 2, h + bot * 0.76, '600 ' + Math.round(bot * 0.15) + 'px monospace', '#f1c40f');
+              ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.005)); ctx.strokeRect(bot * 0.1, h + bot * 0.1, w - bot * 0.2, bot * 0.8);
+              txt(charge, w / 2, h + bot * 0.36, '800 ' + Math.round(bot * 0.17) + 'px monospace', '#fff');
+              txt(TITLE.toUpperCase(), w / 2, h + bot * 0.62, '700 ' + Math.round(bot * 0.13) + 'px monospace', '#f1c40f');
+              txt(STAMP_LINE, w / 2, h + bot * 0.84, '600 ' + Math.round(bot * 0.11) + 'px monospace', '#ddd');
             } else if (ovl === 'wanted') {
               const crimes = [
-                ['FOR EXCESSIVE DANCING & OPEN BAR SHENANIGANS', 'REWARD: ONE MORE DRINK'],
-                ['FOR STEALING THE SPOTLIGHT ON THE DANCE FLOOR', 'REWARD: TWO SHOTS AT THE BAR'],
-                ['FOR DANGEROUSLY BAD DANCE MOVES', 'REWARD: EXTRA SLICE OF WEDDING CAKE'],
-                ['FOR RAIDING THE CHAMPAGNE TOWER', 'REWARD: LATE-NIGHT SNACK PASS'],
-                ['FOR CAUSING UNCONTROLLED LAUGHTER', 'REWARD: FREE ROUND FOR THE TABLE'],
-                ['FOR REFUSING TO LEAVE THE DANCE FLOOR', 'REWARD: ONE COLD BEVERAGE'],
-                ['FOR BEING TOO GLAMOROUS WITHOUT A PERMIT', 'REWARD: UNLIMITED HIGH FIVES'],
-                ['FOR UNSUPERVISED OPEN BAR ACTIVITIES', 'REWARD: ANOTHER ROUND OF DRINKS']
+                'FOR EXCESSIVE DANCING & BAR SHENANIGANS',
+                'FOR STEALING THE DANCE FLOOR SPOTLIGHT',
+                'FOR DANGEROUSLY BAD DANCE MOVES',
+                'FOR RAIDING THE CHAMPAGNE TOWER',
+                'FOR CAUSING UNCONTROLLED LAUGHTER',
+                'FOR REFUSING TO LEAVE THE DANCE FLOOR',
+                'FOR BEING TOO GLAM WITHOUT A PERMIT',
+                'FOR UNSUPERVISED OPEN BAR ACTIVITIES'
               ];
-              const pick = crimes.at(Math.floor(Math.random() * crimes.length));
-              const b = Math.round(m * 0.07), top = Math.round(m * 0.22), bot = Math.round(m * 0.24);
+              const rewards = [
+                'REWARD: ONE MORE DRINK AT THE BAR',
+                'REWARD: TWO SHOTS OF TEQUILA',
+                'REWARD: EXTRA SLICE OF WEDDING CAKE',
+                'REWARD: VIP LATE-NIGHT SNACK PASS',
+                'REWARD: FREE ROUND FOR THE TABLE',
+                'REWARD: ONE ICE-COLD BEVERAGE',
+                'REWARD: UNLIMITED HIGH FIVES',
+                'REWARD: NEXT SONG REQUEST WITH THE DJ'
+              ];
+              const crime = crimes.at(Math.floor(Math.random() * crimes.length));
+              const reward = rewards.at(Math.floor(Math.random() * rewards.length));
+              const b = Math.round(m * 0.07), top = Math.round(m * 0.22), bot = Math.round(m * 0.28);
               c.width = w + b * 2; c.height = h + top + bot;
               ctx.fillStyle = '#e6d3a7'; ctx.fillRect(0, 0, c.width, c.height);
               ctx.strokeStyle = '#4a2e15'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008)); ctx.strokeRect(b * 0.4, b * 0.4, c.width - b * 0.8, c.height - b * 0.8);
               putImg(b, top, w, h);
               txt('WANTED', c.width / 2, top * 0.62, '900 ' + Math.round(top * 0.55) + 'px Georgia, serif', '#4a2e15');
-              txt(pick.at(0), c.width / 2, top * 0.88, '700 ' + Math.round(top * 0.13) + 'px Georgia, serif', '#4a2e15');
-              txt(pick.at(1), c.width / 2, h + top + bot * 0.44, '800 ' + Math.round(bot * 0.22) + 'px Georgia, serif', '#4a2e15');
-              txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, c.width / 2, h + top + bot * 0.76, '700 ' + Math.round(bot * 0.15) + 'px Georgia, serif', '#6e4724');
+              txt(crime, c.width / 2, top * 0.88, '700 ' + Math.round(top * 0.115) + 'px Georgia, serif', '#4a2e15');
+              txt(reward, c.width / 2, h + top + bot * 0.34, '800 ' + Math.round(bot * 0.15) + 'px Georgia, serif', '#4a2e15');
+              txt(TITLE.toUpperCase(), c.width / 2, h + top + bot * 0.60, '700 ' + Math.round(bot * 0.125) + 'px Georgia, serif', '#6e4724');
+              txt(STAMP_LINE, c.width / 2, h + top + bot * 0.83, '600 ' + Math.round(bot * 0.11) + 'px Georgia, serif', '#6e4724');
             } else {
               c.width = w; c.height = h; putImg(0, 0, w, h);
               if (ovl === 'stamp') {
