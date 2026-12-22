@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="J&S Wedding">
   <meta name="theme-color" content="#111111">
@@ -37,7 +38,6 @@
     #reviewBox { display: none; background: #fff; border: 2px solid #2c3e50; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     #reviewImg { max-width: 100%; max-height: 290px; border-radius: 8px; margin-bottom: 10px; }
     #offlineArea { margin: 8px 0 10px; display: none; }
-    .hold-tip { font-size: 0.84rem; color: #27ae60; font-weight: 600; margin: 4px 0 8px; text-align: center; }
     #offlineList img { max-width: 100%; max-height: 140px; border-radius: 8px; margin: 4px; }
     .snap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
     .snap-item { position: relative; border-radius: 8px; overflow: hidden; border: 3px solid transparent; cursor: pointer; background: #f0f0f0; }
@@ -58,17 +58,18 @@
     <div class="modal-card">
       <h3>Install J&S Wedding Camera</h3>
       <p>Save this app to your Home Screen so it works offline all night:</p>
-      <div class="step-row"><b>1.</b> Tap the <b>Share icon (□↑)</b> (or <b>•••</b> menu) at the bottom of Safari.</div>
-      <div class="step-row"><b>2.</b> Tap <b>More (•••)</b> if needed, then tap <b>Add to Home Screen</b>.</div>
-      <div class="step-row"><b>3.</b> Tap <b>Add</b> in the top-right corner.</div>
+      <div class="step-row"><b>1.</b> Tap the <b>little puzzle &amp; lines icon</b> next to the URL bar.</div>
+      <div class="step-row"><b>2.</b> Tap <b>Share</b>.</div>
+      <div class="step-row"><b>3.</b> Tap <b>View More</b>.</div>
+      <div class="step-row"><b>4.</b> Tap <b>Add to Home Screen</b>.</div>
       <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
     </div>
   </div>
+
   <div id="snapsModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3>📂 My Wedding Snaps</h3>
       <p id="snapsSub">Tap photos to mark them, then save to your phone:</p>
-      <div id="snapsHoldTip" class="hold-tip"></div>
       <div id="snapGrid" class="snap-grid"></div>
       <div id="snapsControls">
         <button type="button" id="saveMarkedBtn" class="btn btn-both" onclick="saveMarkedSnaps()">📲 Save Selected (0) to Phone</button>
@@ -111,7 +112,6 @@
 
   <div id="offlineArea">
     <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveOfflineBatch()">📲 Save Queued Photos to Phone</button>
-    <div id="holdTip" class="hold-tip"></div>
     <div id="offlineList"></div>
   </div>
   <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
@@ -125,6 +125,10 @@
 
     const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    if (isApple) {
+document.getElementById('saveBothBtn').style.display = 'none';
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 const installBtn = document.getElementById('installBtn');
 if (!isStandalone) installBtn.style.display = 'block';
@@ -202,6 +206,7 @@ db.transaction('photos', 'readwrite').objectStore('photos').delete(id);
 } catch (e) {}
 }
 async function saveToHistory(item) {
+if (isApple) return;
 try {
 const db = await openVault();
 db.transaction('history', 'readwrite').objectStore('history').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
@@ -211,7 +216,7 @@ updateSnapsButton();
 }
 function updateSnapsButton() {
 const btn = document.getElementById('mySnapsBtn');
-if (mySnaps.length > 0) {
+if (!isApple && mySnaps.length > 0) {
 btn.style.display = 'block';
 btn.textContent = '📂 My Snaps (' + mySnaps.length + ')';
 } else {
@@ -242,6 +247,7 @@ if (navigator.onLine !== false) retryFailed();
 }
 loadVaultOnBoot();
 function openMySnaps() {
+if (isApple) return;
 selectedSnapIds.clear();
 document.getElementById('snapsControls').style.display = 'block';
 document.getElementById('snapsSub').textContent = 'Tap photos to mark them, then save to your phone:';
@@ -251,10 +257,7 @@ document.getElementById('snapsModal').style.display = 'flex';
 function renderSnapsGrid() {
 const grid = document.getElementById('snapGrid');
 const saveBtn = document.getElementById('saveMarkedBtn');
-const holdTip = document.getElementById('snapsHoldTip');
-grid.className = 'snap-grid';
 grid.textContent = '';
-holdTip.textContent = isApple ? '💡 Tap to mark photos & save, or press & hold any photo' : '';
 mySnaps.forEach(s => {
 const div = document.createElement('div');
 const isSel = selectedSnapIds.has(s.id);
@@ -281,22 +284,22 @@ if (selectedSnapIds.size === mySnaps.length) selectedSnapIds.clear();
 else mySnaps.forEach(s => selectedSnapIds.add(s.id));
 renderSnapsGrid();
 }
-    async function saveMarkedSnaps() {
-      if (selectedSnapIds.size === 0) return;
-      const savedIds = Array.from(selectedSnapIds);
-      const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
-      await saveFilesToDevice(chosen);
-      try {
-        const db = await openVault();
-        const tx = db.transaction('history', 'readwrite');
-        savedIds.forEach(id => tx.objectStore('history').delete(id));
-      } catch (e) {}
-      mySnaps = mySnaps.filter(s => !selectedSnapIds.has(s.id));
-      selectedSnapIds.clear();
-      updateSnapsButton();
-      if (mySnaps.length === 0) document.getElementById('snapsModal').style.display = 'none';
-      else renderSnapsGrid();
-    }
+async function saveMarkedSnaps() {
+if (selectedSnapIds.size === 0 || isApple) return;
+const savedIds = Array.from(selectedSnapIds);
+const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
+await saveFilesToDevice(chosen);
+try {
+const db = await openVault();
+const tx = db.transaction('history', 'readwrite');
+savedIds.forEach(id => tx.objectStore('history').delete(id));
+} catch (e) {}
+mySnaps = mySnaps.filter(s => !selectedSnapIds.has(s.id));
+selectedSnapIds.clear();
+updateSnapsButton();
+if (mySnaps.length === 0) document.getElementById('snapsModal').style.display = 'none';
+else renderSnapsGrid();
+}
 async function clearHistoryVault() {
 if (!confirm('Clear saved snap previews from this phone? (Photos already uploaded to Google Drive stay safe!)')) return;
 try {
@@ -337,10 +340,11 @@ const item = pendingReview;
 pendingReview = null;
 document.getElementById('reviewBox').style.display = 'none';
 document.getElementById('mainBtns').style.display = 'block';
-      if (!alsoSaveToPhone) saveToHistory(item);
+if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
 if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
 totalQueued++;
 saveToVault(item);
+if (!alsoSaveToPhone && !isApple) saveToHistory(item);
 queue.push(item);
 document.getElementById('retryBtn').style.display = 'none';
 refreshStatus();
@@ -378,16 +382,14 @@ const st = document.getElementById('status');
 const offArea = document.getElementById('offlineArea');
 const offList = document.getElementById('offlineList');
 const saveBtn = document.getElementById('saveAllBtn');
-const holdTip = document.getElementById('holdTip');
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (failedCam.length > 0) {
+if (!isApple && failedCam.length > 0) {
 offArea.style.display = 'block';
 saveBtn.style.display = 'block';
 saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
-holdTip.textContent = isApple ? 'Tap above → Save Image (or press & hold photo)' : '';
 offList.textContent = '';
 failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
-} else if (!iosManualSaveActive) {
+} else {
 offArea.style.display = 'none';
 saveBtn.style.display = 'none';
 }
@@ -408,51 +410,20 @@ const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw
 for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
 return new File([u8], fileName, { type: mime });
 }
-    let iosManualSaveActive = false;
-    async function saveFilesToDevice(items) {
-      if (isApple) {
-        const offArea = document.getElementById('offlineArea');
-        iosManualSaveActive = true;
-        const offList = document.getElementById('offlineList');
-        const holdTip = document.getElementById('holdTip');
-        const saveBtn = document.getElementById('saveAllBtn');
-        saveBtn.style.display = 'none';
-        offArea.style.display = 'block';
-        holdTip.textContent = '👆 Tap "Open Photo to Save to Photos" below, then press & hold the image → Save to Photos:';
-        offList.textContent = '';
-        items.forEach((it, idx) => {
-          const url = toBlobUrl(it.dataUrl, it.fName);
-          const wrap = document.createElement('div');
-          wrap.style.cssText = 'margin-bottom:12px;';
-          const img = document.createElement('img');
-          img.src = url;
-          img.style.cssText = 'max-width:100%;max-height:220px;border-radius:10px;display:block;margin:0 auto 6px;';
-          const link = document.createElement('a');
-          link.href = url;
-          link.target = '_blank';
-          link.className = 'btn btn-both';
-          link.style.cssText = 'text-decoration:none;padding:11px;font-size:0.9rem;margin-bottom:4px;';
-          link.textContent = items.length > 1 ? '📲 Open Photo ' + (idx + 1) + ' to Save to Photos' : '📲 Open Photo to Save to Photos';
-          wrap.appendChild(img);
-          wrap.appendChild(link);
-          offList.appendChild(wrap);
-        });
-        document.getElementById('snapsModal').style.display = 'none';
-        offArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-      items.forEach(it => {
-        const a = document.createElement('a');
-        a.href = toBlobUrl(it.dataUrl, it.fName);
-        a.download = it.fName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      });
-    }
+async function saveFilesToDevice(items) {
+if (isApple) return;
+items.forEach(it => {
+const a = document.createElement('a');
+a.href = toBlobUrl(it.dataUrl, it.fName);
+a.download = it.fName;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+});
+}
 async function saveOfflineBatch() {
 const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (!failedCam.length) return;
+if (!failedCam.length || isApple) return;
 await saveFilesToDevice(failedCam);
 }
 async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
