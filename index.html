@@ -282,11 +282,22 @@ if (selectedSnapIds.size === mySnaps.length) selectedSnapIds.clear();
 else mySnaps.forEach(s => selectedSnapIds.add(s.id));
 renderSnapsGrid();
 }
-async function saveMarkedSnaps() {
-if (selectedSnapIds.size === 0) return;
-const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
-await saveFilesToDevice(chosen);
-}
+    async function saveMarkedSnaps() {
+      if (selectedSnapIds.size === 0) return;
+      const savedIds = Array.from(selectedSnapIds);
+      const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
+      await saveFilesToDevice(chosen);
+      try {
+        const db = await openVault();
+        const tx = db.transaction('history', 'readwrite');
+        savedIds.forEach(id => tx.objectStore('history').delete(id));
+      } catch (e) {}
+      mySnaps = mySnaps.filter(s => !selectedSnapIds.has(s.id));
+      selectedSnapIds.clear();
+      updateSnapsButton();
+      if (mySnaps.length === 0) document.getElementById('snapsModal').style.display = 'none';
+      else renderSnapsGrid();
+    }
 async function clearHistoryVault() {
 if (!confirm('Clear saved snap previews from this phone? (Photos already uploaded to Google Drive stay safe!)')) return;
 try {
@@ -327,11 +338,10 @@ const item = pendingReview;
 pendingReview = null;
 document.getElementById('reviewBox').style.display = 'none';
 document.getElementById('mainBtns').style.display = 'block';
-if (alsoSaveToPhone) saveFilesToDevice([item]);
+      if (!alsoSaveToPhone) saveToHistory(item);
 if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
 totalQueued++;
 saveToVault(item);
-saveToHistory(item);
 queue.push(item);
 document.getElementById('retryBtn').style.display = 'none';
 refreshStatus();
@@ -403,10 +413,14 @@ return new File([u8], fileName, { type: mime });
       if (isApple) {
         if (navigator.share) {
           try {
-            const filesToShare = items.map(it => it.fileObj || buildFileObj(it.dataUrl, it.fName));
+            const filesToShare = items.map(it => buildFileObj(it.dataUrl, it.fName));
             await navigator.share({ files: filesToShare });
-          } catch (e) {}
+            return;
+          } catch (e) {
+            if (e.name === 'AbortError') return;
+          }
         }
+        items.forEach(it => window.open(toBlobUrl(it.dataUrl, it.fName), '_blank'));
         return;
       }
       items.forEach(it => {
