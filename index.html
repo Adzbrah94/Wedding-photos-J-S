@@ -479,59 +479,18 @@ activeWorkers--;
 refreshStatus();
 }
 }
-function drawPhoto(file, flt, ovl) {
-return new Promise(res => {
-const rd = new FileReader();
-rd.onload = e => {
-const img = new Image();
-img.onload = () => {
-const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
-const putImg = (x, y, dw, dh) => { ctx.save(); if (flt !== 'none') ctx.filter = flt; ctx.drawImage(img, x, y, dw, dh); ctx.restore(); };
-const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
-const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
-if (ovl === 'polaroid') {
-const b = Math.round(m * 0.055), bot = Math.round(m * 0.22);
-c.width = w + b * 2; c.height = h + b + bot;
-ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height); putImg(b, b, w, h);
-txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
-txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
-} else if (ovl === 'film') {
-const bar = Math.round(h * 0.11); c.width = w; c.height = h + bar * 2;
-ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w, h);
-ctx.fillStyle = '#faf9f6';
-const step = Math.round(bar * 0.75), hw = Math.round(step * 0.45), hh = Math.round(bar * 0.42);
-for (let x = Math.round(step * 0.3); x < w - hw; x += step) { ctx.fillRect(x, Math.round(bar * 0.16), hw, hh); ctx.fillRect(x, h + bar + Math.round(bar * 0.42), hw, hh); }
-txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, w / 2, h + bar + Math.round(bar * 0.28), '700 ' + Math.round(bar * 0.19) + 'px monospace', '#f39c12');
-} else if (ovl === 'cam') {
-c.width = w; c.height = h; putImg(0, 0, w, h);
-const pad = Math.round(m * 0.06), len = Math.round(m * 0.08);
-ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.006));
-[[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(pt => {
-ctx.beginPath(); ctx.moveTo(pt.at(0) + len * pt.at(2), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1) + len * pt.at(3)); ctx.stroke();
-});
-ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(pad + Math.round(m * 0.03), pad + Math.round(m * 0.03), Math.round(m * 0.016), 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
-ctx.fillText('REC  20.02.2027  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
-txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
-            } else if (ovl === 'heart') {
-              c.width = w; c.height = h; putImg(0, 0, w, h);
-              ctx.save();
-              ctx.beginPath();
-              const cx = w / 2, cy = h * 0.45, s = m * 0.44;
-              ctx.moveTo(cx, cy + s * 0.85);
-              ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
-              ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
-              ctx.closePath();
-              ctx.strokeStyle = 'rgba(255, 182, 193, 0.9)';
-              ctx.lineWidth = Math.max(4, Math.round(m * 0.008));
-              ctx.stroke();
-              ctx.rect(0, 0, w, h);
-              ctx.fillStyle = 'rgba(255, 224, 232, 0.68)';
-              ctx.fill('evenodd');
-              ctx.restore();
-              txt('♥ ' + TITLE + ' ♥', w / 2, h - Math.round(m * 0.068), 'italic 700 ' + Math.round(m * 0.038) + 'px Georgia, serif', '#8e244d');
-              txt('♥ ' + STAMP_LINE + ' ♥', w / 2, h - Math.round(m * 0.03), '700 ' + Math.round(m * 0.025) + 'px sans-serif', '#8e244d');
+    function drawPhoto(file, flt, ovl) {
+      return new Promise(res => {
+        const rd = new FileReader();
+        rd.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
+            const putImg = (x, y, dw, dh) => { ctx.save(); if (flt !== 'none') ctx.filter = flt; ctx.drawImage(img, x, y, dw, dh); ctx.restore(); };
+            const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
+            const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+            const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
+
             if (ovl === 'polaroid') {
               const pQuotes = ['BEST NIGHT EVER', 'WE CAME FOR THE CAKE', 'OPEN BAR VIP', 'DANCE FLOOR LEGENDS', 'SORRY IN ADVANCE', 'PROOF WE DRESSED UP', 'SHAKEN, NOT STIRRED', 'ONE MORE DRINK', 'TOO GLAM TO GIVE A DAMN', 'CELEBRATING LOVE'];
               const pQuote = pQuotes.at(Math.floor(Math.random() * pQuotes.length));
@@ -540,6 +499,47 @@ txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.r
               ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height); putImg(b, b, w, h);
               txt(pQuote, c.width / 2, h + b + bot * 0.44, 'italic 700 ' + Math.round(bot * 0.24) + 'px Georgia, serif', '#2c3e50');
               txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.14) + 'px sans-serif', '#666');
+            } else if (ovl === 'film') {
+              const bar = Math.round(h * 0.11); c.width = w; c.height = h + bar * 2;
+              ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w, h);
+              ctx.fillStyle = '#faf9f6';
+              const step = Math.round(bar * 0.75), hw = Math.round(step * 0.45), hh = Math.round(bar * 0.42);
+              for (let x = Math.round(step * 0.3); x < w - hw; x += step) { ctx.fillRect(x, Math.round(bar * 0.16), hw, hh); ctx.fillRect(x, h + bar + Math.round(bar * 0.42), hw, hh); }
+              txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, w / 2, h + bar + Math.round(bar * 0.28), '700 ' + Math.round(bar * 0.19) + 'px monospace', '#f39c12');
+            } else if (ovl === 'cam') {
+              c.width = w; c.height = h; putImg(0, 0, w, h);
+              const pad = Math.round(m * 0.06), len = Math.round(m * 0.08);
+              ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.006));
+              [[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(pt => {
+                ctx.beginPath(); ctx.moveTo(pt.at(0) + len * pt.at(2), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1) + len * pt.at(3)); ctx.stroke();
+              });
+              ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(pad + Math.round(m * 0.03), pad + Math.round(m * 0.03), Math.round(m * 0.016), 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
+              ctx.fillText('REC  20.02.2027  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
+              txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
+            } else if (ovl === 'heart') {
+              c.width = w; c.height = h; putImg(0, 0, w, h);
+              ctx.save(); ctx.beginPath();
+              const cx = w / 2, cy = h * 0.45, s = m * 0.44;
+              ctx.moveTo(cx, cy + s * 0.85);
+              ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
+              ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
+              ctx.closePath();
+              ctx.strokeStyle = 'rgba(255, 182, 193, 0.9)'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008)); ctx.stroke();
+              ctx.rect(0, 0, w, h); ctx.fillStyle = 'rgba(255, 224, 232, 0.68)'; ctx.fill('evenodd');
+              ctx.restore();
+              txt('♥ ' + TITLE + ' ♥', w / 2, h - Math.round(m * 0.068), 'italic 700 ' + Math.round(m * 0.038) + 'px Georgia, serif', '#8e244d');
+              txt('♥ ' + STAMP_LINE + ' ♥', w / 2, h - Math.round(m * 0.03), '700 ' + Math.round(m * 0.025) + 'px sans-serif', '#8e244d');
+            } else if (ovl === 'mugshot') {
+              const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
+              const charge = charges.at(Math.floor(Math.random() * charges.length));
+              const bot = Math.round(m * 0.24); c.width = w; c.height = h + bot; putImg(0, 0, w, h);
+              ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(2, Math.round(m * 0.003));
+              for (let y = Math.round(h * 0.12); y < h; y += Math.round(h * 0.12)) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+              ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, h, w, bot);
+              ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.005)); ctx.strokeRect(bot * 0.12, h + bot * 0.12, w - bot * 0.24, bot * 0.76);
+              txt(charge, w / 2, h + bot * 0.48, '800 ' + Math.round(bot * 0.21) + 'px monospace', '#fff');
+              txt(TITLE.toUpperCase() + ' • 20-02-2027 • ' + TIME, w / 2, h + bot * 0.76, '600 ' + Math.round(bot * 0.15) + 'px monospace', '#f1c40f');
             } else if (ovl === 'wanted') {
               const crimes = [
                 ['FOR EXCESSIVE DANCING & OPEN BAR SHENANIGANS', 'REWARD: ONE MORE DRINK'],
@@ -561,24 +561,25 @@ txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.r
               txt(pick.at(0), c.width / 2, top * 0.88, '700 ' + Math.round(top * 0.13) + 'px Georgia, serif', '#4a2e15');
               txt(pick.at(1), c.width / 2, h + top + bot * 0.44, '800 ' + Math.round(bot * 0.22) + 'px Georgia, serif', '#4a2e15');
               txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, c.width / 2, h + top + bot * 0.76, '700 ' + Math.round(bot * 0.15) + 'px Georgia, serif', '#6e4724');
-} else {
-c.width = w; c.height = h; putImg(0, 0, w, h);
-if (ovl === 'stamp') {
-const bh = Math.round(h * 0.18), g = ctx.createLinearGradient(0, h - bh, 0, h);
-g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
-ctx.fillStyle = g; ctx.fillRect(0, h - bh, w, bh);
-ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.round(m * 0.012);
-txt(TITLE, w / 2, h - Math.round(m * 0.068), 'italic 600 ' + Math.round(m * 0.044) + 'px Georgia, serif', '#fff');
-txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.025) + 'px sans-serif', '#fff');
-}
-}
-res(c.toDataURL('image/jpeg', 0.98));
-};
-img.onerror = () => res(e.target.result); img.src = e.target.result;
-};
-rd.readAsDataURL(file);
-});
-}
+            } else {
+              c.width = w; c.height = h; putImg(0, 0, w, h);
+              if (ovl === 'stamp') {
+                const bh = Math.round(h * 0.18), g = ctx.createLinearGradient(0, h - bh, 0, h);
+                g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
+                ctx.fillStyle = g; ctx.fillRect(0, h - bh, w, bh);
+                ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.round(m * 0.012);
+                txt(TITLE, w / 2, h - Math.round(m * 0.068), 'italic 600 ' + Math.round(m * 0.044) + 'px Georgia, serif', '#fff');
+                txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.025) + 'px sans-serif', '#fff');
+              }
+            }
+            res(c.toDataURL('image/jpeg', 0.98));
+          };
+          img.onerror = () => res(e.target.result); img.src = e.target.result;
+        };
+        rd.readAsDataURL(file);
+      });
+    }
+        function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
       </script>
 </body>
 </html>
