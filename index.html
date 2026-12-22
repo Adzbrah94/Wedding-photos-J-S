@@ -54,14 +54,26 @@
   <p class="sub">20th February 2027 • Snap or upload photos straight to our album</p>
   <button type="button" id="installBtn" class="install-btn" onclick="triggerInstall()">📲 Install Camera App (Works Offline)</button>
 
-  <div id="iosModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div id="iosModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3>Install J&S Wedding Camera</h3>
       <p>Save this app to your Home Screen so it works offline all night:</p>
-      <div class="step-row"><b>1.</b> Tap the <b>little puzzle &amp; lines icon</b> next to the URL bar.</div>
-      <div class="step-row"><b>2.</b> Tap <b>Share</b>.</div>
-      <div class="step-row"><b>3.</b> Tap <b>View More</b>.</div>
-      <div class="step-row"><b>4.</b> Tap <b>Add to Home Screen</b>.</div>
+      <div class="step-row">
+        <b>1.</b> Tap the <b>puzzle &amp; lines icon</b> next to the URL bar:
+        <img src="./step1.png" alt="Step 1" style="width:100%;border-radius:8px;margin-top:6px;display:block;">
+      </div>
+      <div class="step-row">
+        <b>2.</b> Tap <b>Share</b> in the menu:
+        <img src="./step2.png" alt="Step 2" style="width:100%;border-radius:8px;margin-top:6px;display:block;">
+      </div>
+      <div class="step-row">
+        <b>3.</b> Tap <b>View More</b> (the downward arrow):
+        <img src="./step3.png" alt="Step 3" style="width:100%;border-radius:8px;margin-top:6px;display:block;">
+      </div>
+      <div class="step-row">
+        <b>4.</b> Tap <b>Add to Home Screen</b>, then tap <b>Add</b>:
+        <img src="./step4.png" alt="Step 4" style="width:100%;border-radius:8px;margin-top:6px;display:block;">
+      </div>
       <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
     </div>
   </div>
