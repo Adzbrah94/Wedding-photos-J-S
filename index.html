@@ -703,19 +703,25 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
                 txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.025) + 'px sans-serif', '#fff');
               }
             }
-                        if (missionTxt) {
+            if (missionTxt) {
+              ctx.save();
+              ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
               const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
-              const fontSize = Math.max(14, Math.round(Math.min(c.width, c.height) * 0.023));
+              const fontSize = Math.max(16, Math.round(Math.min(c.width, c.height) * 0.025));
               ctx.font = '700 ' + fontSize + 'px sans-serif';
               const label = '🎯 MISSION: ' + cleanM;
-              const tw = Math.min(c.width * 0.9, ctx.measureText(label).width + fontSize * 1.6);
-              const bh = Math.round(fontSize * 1.9);
-              const bx = (c.width - tw) / 2, by = Math.round(Math.min(c.width, c.height) * 0.035);
-              ctx.fillStyle = 'rgba(17, 17, 17, 0.78)';
-              ctx.beginPath(); ctx.roundRect(bx, by, tw, bh, bh / 2); ctx.fill();
+              const bh = Math.round(fontSize * 1.95), r = bh / 2;
+              const tw = Math.min(c.width * 0.92, ctx.measureText(label).width + bh * 1.2);
+              const bx = (c.width - tw) / 2, by = Math.round(Math.min(c.width, c.height) * 0.032);
+              ctx.beginPath();
+              ctx.arc(bx + r, by + r, r, Math.PI * 0.5, Math.PI * 1.5);
+              ctx.arc(bx + tw - r, by + r, r, Math.PI * 1.5, Math.PI * 0.5);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(17, 17, 17, 0.82)'; ctx.fill();
               ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.1)); ctx.stroke();
               ctx.fillStyle = '#f5d76e'; ctx.textAlign = 'center';
-              ctx.fillText(label, c.width / 2, by + bh * 0.68, tw - fontSize);
+              ctx.fillText(label, c.width / 2, by + bh * 0.67, tw - bh * 0.8);
+              ctx.restore();
             }
             res(c.toDataURL('image/jpeg', 0.98));
           };
