@@ -47,6 +47,8 @@
     .snap-item.selected .snap-badge { background: #27ae60; }
     .snap-actions { display: flex; gap: 8px; margin-bottom: 8px; }
     .snap-actions .btn { margin-bottom: 0; padding: 11px 10px; font-size: 0.88rem; }
+        .mission-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fffdf5; border: 1.5px solid #d4af37; border-radius: 10px; padding: 8px 10px; margin-bottom: 11px; text-align: left; font-size: 0.84rem; font-weight: 600; color: #222; }
+    .mission-next { flex-shrink: 0; background: #111; color: #d4af37; border: none; border-radius: 7px; padding: 6px 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -97,8 +99,12 @@
       <button type="button" class="btn" style="margin-top:8px;margin-bottom:0;" onclick="document.getElementById('snapsModal').style.display='none'">Close</button>
     </div>
   </div>
-
   <input type="text" id="guestName" class="name-input" placeholder="Your Name (optional)">
+    <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
+  <div class="mission-box">
+    <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
+    <button type="button" class="mission-next" onclick="nextMission()">🔄 Next</button>
+  </div>
   <div class="filters">
     <button type="button" class="pill active" data-f="none" data-o="none" onclick="pickFilter(this)">✨ Original</button>
     <button type="button" class="pill" data-f="contrast(1.06) saturate(1.12)" data-o="polaroid" onclick="pickFilter(this)">🤍 Polaroid</button>
@@ -112,6 +118,7 @@
   <div id="status"></div>
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
+        <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="display:none;margin-bottom:9px;">
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
@@ -137,7 +144,6 @@
 
     const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
     if (isApple) {
 document.getElementById('saveBothBtn').style.display = 'none';
 }
@@ -329,156 +335,226 @@ function pickFilter(btn) {
 document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
 btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
 }
-async function previewCaptured(files) {
-if (!files.length) return;
-const file = files.item(0);
-const ovl = curO !== 'none' ? curO : 'stamp';
-const st = document.getElementById('status');
-st.className = '';
-st.textContent = '✨ Preparing preview...';
-const dataUrl = await drawPhoto(file, curF, ovl);
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
-const fName = guest + 'photo' + Date.now() + '.jpg';
-pendingReview = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, fileObj: buildFileObj(dataUrl, fName) };
-st.textContent = '';
-document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
-document.getElementById('reviewBox').style.display = 'block';
-document.getElementById('mainBtns').style.display = 'none';
-}
-function confirmReview(alsoSaveToPhone) {
-if (!pendingReview) return;
-const item = pendingReview;
-pendingReview = null;
-document.getElementById('reviewBox').style.display = 'none';
-document.getElementById('mainBtns').style.display = 'block';
-if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
-if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-totalQueued++;
-saveToVault(item);
-if (!alsoSaveToPhone && !isApple) saveToHistory(item);
-queue.push(item);
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function retakeReview() {
-pendingReview = null;
-document.getElementById('reviewBox').style.display = 'none';
-document.getElementById('mainBtns').style.display = 'block';
-refreshStatus();
-document.getElementById('camIn').click();
-}
-function enqueueGallery(files) {
-if (!files.length) return;
-if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-Array.from(files).forEach((file, idx) => {
-const id = Date.now() + '' + Math.random().toString(36).slice(2, 7) + '' + idx;
-queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, f: curF, o: curO, seq: ++totalQueued + '_' + idx });
-});
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function retryFailed() {
-if (!failed.length) return;
-const retryItems = failed.splice(0, failed.length);
-totalDone = Math.max(0, totalDone - retryItems.length);
-retryItems.forEach(it => queue.push(it));
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function refreshStatus() {
-const st = document.getElementById('status');
-const offArea = document.getElementById('offlineArea');
-const offList = document.getElementById('offlineList');
-const saveBtn = document.getElementById('saveAllBtn');
-const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (!isApple && failedCam.length > 0) {
-offArea.style.display = 'block';
-saveBtn.style.display = 'block';
-saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
-offList.textContent = '';
-failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
-} else {
-offArea.style.display = 'none';
-saveBtn.style.display = 'none';
-}
-if (activeWorkers > 0 || queue.length > 0) {
-st.className = '';
-st.innerHTML = '⚡ Uploading ' + totalDone + ' of ' + totalQueued + ' to Wedding Album...';
-} else if (failed.length > 0) {
-st.className = 'warn-box';
-st.innerHTML = '📵 No connection — ' + failed.length + ' photo(s) saved safely in app & will auto-upload when signal returns!';
-document.getElementById('retryBtn').style.display = 'block';
-} else if (totalQueued > 0) {
-st.className = '';
-st.innerHTML = '✅ All ' + totalOk + ' file(s) saved to Wedding Album! Thank you!';
-}
-}
-function buildFileObj(dataUrl, fileName) {
-const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
-for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
-return new File([u8], fileName, { type: mime });
-}
-async function saveFilesToDevice(items) {
-if (isApple) return;
-items.forEach(it => {
-const a = document.createElement('a');
-a.href = toBlobUrl(it.dataUrl, it.fName);
-a.download = it.fName;
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-});
-}
-async function saveOfflineBatch() {
-const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (!failedCam.length || isApple) return;
-await saveFilesToDevice(failedCam);
-}
-async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
-const res = await fetch(SCRIPT_URL, {
-method: 'POST',
-headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
-});
-if (!res.ok) throw new Error('HTTP ' + res.status);
-return await res.json();
-}
-async function spawnWorker() {
-activeWorkers++;
-try {
-while (queue.length > 0) {
-const it = queue.shift();
-const f = it.file;
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const fName = it.fName || (guest + '' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
-it.fName = fName;
-if (!it.dataUrl && f) {
-const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
-it.dataUrl = (isImg && (it.f !== 'none' || it.o !== 'none')) ? await drawPhoto(f, it.f, it.o) : await readB64(f);
-await saveToVault(it);
-}
-let sent = false;
-for (let t = 1; t <= 2; t++) {
-if (t > 1) await new Promise(r => setTimeout(r, 1500));
-try {
-const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
-if (res && res.success) { sent = true; totalOk++; await removeFromVault(it.id); break; }
-} catch (e) {}
-}
-if (!sent) failed.push(it);
-totalDone++;
-refreshStatus();
-}
-} finally {
-activeWorkers--;
-refreshStatus();
-}
-}
-    function drawPhoto(file, flt, ovl) {
+    const MISSIONS = [
+      '🥂 Cheers with the person sitting next to you!',
+      '💃 Capture the best dance move on the floor!',
+      '😂 Catch someone mid-laugh!',
+      '👗 Show off your wedding outfit!',
+      '💍 Snap a photo with the Bride or Groom!',
+      '👴👵 Get a sweet photo with the grandparents!',
+      '🍹 Show us what you are drinking right now!',
+      '🤝 Take a selfie with someone you just met tonight!',
+      '🕶️ Strike your best Mugshot or Wanted pose!',
+      '🎂 Capture the wedding cake or dessert table!',
+      '🎤 Snap a photo during the speeches!',
+      '👨‍👩‍👧‍👦 Get the whole table together in one shot!',
+      '👞 Show off your dancing shoes!',
+      '❤️ Recreate a romantic movie pose!',
+      '🥳 Catch the wildest table at the reception!',
+      '📸 Take a group selfie using the Polaroid frame!'
+    ];
+    let missionIdx = Math.floor(Math.random() * MISSIONS.length);
+    function nextMission() {
+      missionIdx = (missionIdx + 1) % MISSIONS.length;
+      const el = document.getElementById('missionText');
+      if (el) el.textContent = MISSIONS.at(missionIdx);
+    }
+
+    let guestSnapCount = 0;
+    try { guestSnapCount = parseInt(localStorage.getItem('wSnapCount') || '0', 10) || 0; } catch (e) {}
+    function bumpSnapCounter() {
+      guestSnapCount++;
+      try { localStorage.setItem('wSnapCount', String(guestSnapCount)); } catch (e) {}
+      const badge = document.getElementById('snapBadge');
+      if (badge) {
+        badge.style.display = 'inline-block';
+        badge.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!';
+      }
+    }
+   nextMission();
+    if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
+    async function updatePolaroidNote() {
+      if (!pendingReview || !pendingReview.rawFile) return;
+      const noteVal = document.getElementById('polaroidNote').value;
+      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, 'polaroid', noteVal);
+      pendingReview.dataUrl = dataUrl;
+      pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
+      document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
+    }
+
+    async function previewCaptured(files) {
+      if (!files.length) return;
+      const file = files.item(0);
+      const ovl = curO !== 'none' ? curO : 'stamp';
+      const st = document.getElementById('status');
+      st.className = '';
+      st.textContent = '✨ Preparing preview...';
+
+      const noteBox = document.getElementById('polaroidNote');
+      noteBox.value = '';
+      noteBox.style.display = (ovl === 'polaroid') ? 'block' : 'none';
+
+      const dataUrl = await drawPhoto(file, curF, ovl, '');
+      const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const fName = guest + '_photo_' + Date.now() + '.jpg';
+
+      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, fileObj: buildFileObj(dataUrl, fName) };
+      st.textContent = '';
+      document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
+      document.getElementById('reviewBox').style.display = 'block';
+      document.getElementById('mainBtns').style.display = 'none';
+    }
+
+    function confirmReview(alsoSaveToPhone) {
+      if (!pendingReview) return;
+      const item = pendingReview;
+      delete item.rawFile;
+      pendingReview = null;
+      document.getElementById('reviewBox').style.display = 'none';
+      document.getElementById('mainBtns').style.display = 'block';
+
+      if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
+
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      totalQueued++;
+      saveToVault(item);
+      if (!alsoSaveToPhone && !isApple) saveToHistory(item);
+      queue.push(item);
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function retakeReview() {
+      pendingReview = null;
+      document.getElementById('reviewBox').style.display = 'none';
+      document.getElementById('mainBtns').style.display = 'block';
+      refreshStatus();
+      document.getElementById('camIn').click();
+    }
+
+    function enqueueGallery(files) {
+      if (!files.length) return;
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      Array.from(files).forEach((file, idx) => {
+        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '_' + idx;
+        queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, f: curF, o: curO, seq: ++totalQueued + '_' + idx });
+      });
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function retryFailed() {
+      if (!failed.length) return;
+      const retryItems = failed.splice(0, failed.length);
+      totalDone = Math.max(0, totalDone - retryItems.length);
+      retryItems.forEach(it => queue.push(it));
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function refreshStatus() {
+      const st = document.getElementById('status');
+      const offArea = document.getElementById('offlineArea');
+      const offList = document.getElementById('offlineList');
+      const saveBtn = document.getElementById('saveAllBtn');
+      const failedCam = failed.filter(it => it.isCam && it.fileObj);
+
+      if (!isApple && failedCam.length > 0) {
+        offArea.style.display = 'block';
+        saveBtn.style.display = 'block';
+        saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
+        offList.textContent = '';
+        failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
+      } else {
+        offArea.style.display = 'none';
+        saveBtn.style.display = 'none';
+      }
+
+      if (activeWorkers > 0 || queue.length > 0) {
+        st.className = '';
+        st.innerHTML = '⚡ Uploading <b>' + totalDone + ' of ' + totalQueued + '</b> to Wedding Album...';
+      } else if (failed.length > 0) {
+        st.className = 'warn-box';
+        st.innerHTML = '📵 No connection — <b>' + failed.length + '</b> photo(s) saved safely in app & will auto-upload when signal returns!';
+        document.getElementById('retryBtn').style.display = 'block';
+      } else if (totalQueued > 0) {
+        st.className = '';
+        st.innerHTML = '✅ All <b>' + totalOk + '</b> file(s) saved to Wedding Album! Thank you!';
+      }
+    }
+
+    function buildFileObj(dataUrl, fileName) {
+      const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
+      for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
+      return new File([u8], fileName, { type: mime });
+    }
+
+    async function saveFilesToDevice(items) {
+      if (isApple) return;
+      items.forEach(it => {
+        const a = document.createElement('a');
+        a.href = toBlobUrl(it.dataUrl, it.fName);
+        a.download = it.fName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    }
+
+    async function saveOfflineBatch() {
+      const failedCam = failed.filter(it => it.isCam && it.fileObj);
+      if (!failedCam.length || isApple) return;
+      await saveFilesToDevice(failedCam);
+    }
+
+    async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+
+    async function spawnWorker() {
+      activeWorkers++;
+      try {
+        while (queue.length > 0) {
+          const it = queue.shift();
+          const f = it.file;
+          const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+          const fName = it.fName || (guest + '_' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
+          it.fName = fName;
+
+          if (!it.dataUrl && f) {
+            const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
+            it.dataUrl = (isImg && (it.f !== 'none' || it.o !== 'none')) ? await drawPhoto(f, it.f, it.o, '') : await readB64(f);
+            await saveToVault(it);
+          }
+
+          let sent = false;
+          for (let t = 1; t <= 2; t++) {
+            if (t > 1) await new Promise(r => setTimeout(r, 1500));
+            try {
+              const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
+              if (res && res.success) { sent = true; totalOk++; bumpSnapCounter(); popConfetti(); await removeFromVault(it.id); break; }
+            } catch (e) {}
+          }
+          if (!sent) failed.push(it);
+          totalDone++;
+          refreshStatus();
+        }
+      } finally {
+        activeWorkers--;
+        refreshStatus();
+      }
+    }
+    function drawPhoto(file, flt, ovl, note) {
       return new Promise(res => {
         const rd = new FileReader();
         rd.onload = e => {
@@ -491,11 +567,18 @@ refreshStatus();
             const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
 
             if (ovl === 'polaroid') {
-              const b = Math.round(m * 0.055), bot = Math.round(m * 0.22);
+              const cleanNote = (note || '').trim();
+              const b = Math.round(m * 0.055), bot = Math.round(m * (cleanNote ? 0.27 : 0.22));
               c.width = w + b * 2; c.height = h + b + bot;
               ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height); putImg(b, b, w, h);
-              txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
-              txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
+              if (cleanNote) {
+                txt('"' + cleanNote + '"', c.width / 2, h + b + bot * 0.34, 'italic 700 ' + Math.round(bot * 0.20) + 'px Georgia, serif', '#111');
+                txt(TITLE, c.width / 2, h + b + bot * 0.62, 'italic 600 ' + Math.round(bot * 0.18) + 'px Georgia, serif', '#2c3e50');
+                txt(STAMP_LINE, c.width / 2, h + b + bot * 0.85, '600 ' + Math.round(bot * 0.13) + 'px sans-serif', '#666');
+              } else {
+                txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
+                txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
+              }
             } else if (ovl === 'film') {
               const bar = Math.round(h * 0.11); c.width = w; c.height = h + bar * 2;
               ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w, h);
@@ -589,6 +672,14 @@ refreshStatus();
         rd.readAsDataURL(file);
       });
     }
+
+    function popConfetti() {
+      const cols = ['#d4af37', '#f1c40f', '#ffffff', '#e74c3c', '#27ae60'];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement('div');
+        p.style.cssText = 'position:fixed;top:-12px;left:' + (Math.random() * 100) + 'vw;width:8px;height:8px;background:' + cols.at(i % cols.length) + ';border-radius:2px;z-index:9999;pointer-events:none;transition:transform 1.4s ease-out,opacity 1.4s ease-out;';
+        document.body.appendChild(p);
+        requestAnimationFrame(() => {
         function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
       </script>
 </body>
