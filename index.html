@@ -120,8 +120,7 @@
     <input type="text" id="guestName" class="name-input" placeholder="Your Name" style="margin-bottom:0;flex:1;" onkeydown="if(event.key==='Enter')saveGuestName()">
     <button type="button" class="btn" onclick="saveGuestName()" style="width:auto;margin-bottom:0;padding:11px 16px;">Save</button>
   </div>
-  <div style="text-align:center;"><span id="savedNameBadge" onclick="editGuestName()" style="display:none;background:#eae7e1;color:#2c3e50;font-size:0.8rem;font-weight:700;padding:4px 11px;border-radius:14px;margin-bottom:8px;cursor:pointer;"></span></div>
-    <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
+   <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
   <div id="missionBox" class="mission-box">
     <div style="flex:1;">
       <div style="font-size:0.72rem;font-weight:800;color:#9a7b1c;letter-spacing:0.4px;margin-bottom:2px;">🎯 PHOTO MISSION • <span id="missionProg">0/25</span> COMPLETED</div>
@@ -150,6 +149,7 @@
     <div id="offlineList"></div>
   </div>
   <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
+    <div style="text-align:center;"><span id="savedNameBadge" onclick="editGuestName()" style="display:none;background:#eae7e1;color:#2c3e50;font-size:0.8rem;font-weight:700;padding:4px 11px;border-radius:14px;margin-bottom:8px;cursor:pointer;"></span></div>
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
