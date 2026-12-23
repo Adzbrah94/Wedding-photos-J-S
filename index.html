@@ -397,7 +397,19 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       btnEl.style.display = 'inline-block';
     }
 
-    function startMissionSnap() {
+      function startMissionSnap() {
+      const mTxt = (activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
+      document.getElementById('mfMissionLabel').textContent = mTxt;
+      document.getElementById('missionFilterModal').style.display = 'flex';
+    }
+
+    function pickMissionFilter(f, o) {
+      document.getElementById('missionFilterModal').style.display = 'none';
+      document.querySelectorAll('.pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.f === f && p.dataset.o === o);
+      });
+      curF = f;
+      curO = o;
       missionInProgress = true;
       document.getElementById('camIn').click();
     }
