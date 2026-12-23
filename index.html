@@ -101,7 +101,7 @@
   </div>
     <div id="missionFilterModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3>🎨 Pick a Filter for Your Mission</h3>
+      <h3 id="mfTitle">🎨 Pick a Filter for Your Mission</h3>
       <p id="mfMissionLabel" style="font-weight:700;color:#111;background:#fffdf5;border:1.5px solid #d4af37;border-radius:8px;padding:8px;"></p>
       <div class="filters" style="margin-bottom:12px;">
         <button type="button" class="pill" onclick="pickMissionFilter('none','none')">✨ Original</button>
@@ -125,16 +125,6 @@
     </div>
     <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
   </div>
-  <div class="filters">
-    <button type="button" class="pill active" data-f="none" data-o="none" onclick="pickFilter(this)">✨ Original</button>
-    <button type="button" class="pill" data-f="contrast(1.06) saturate(1.12)" data-o="polaroid" onclick="pickFilter(this)">🤍 Polaroid</button>
-    <button type="button" class="pill" data-f="grayscale(1) contrast(1.2)" data-o="none" onclick="pickFilter(this)">🖤 B&W</button>
-    <button type="button" class="pill" data-f="contrast(1.1) saturate(1.2) sepia(0.15)" data-o="film" onclick="pickFilter(this)">🎞️ 35mm Film</button>
-    <button type="button" class="pill" data-f="contrast(1.08) saturate(1.15)" data-o="cam" onclick="pickFilter(this)">📹 Camcorder</button>
-    <button type="button" class="pill" data-f="brightness(1.04) saturate(1.15)" data-o="heart" onclick="pickFilter(this)">💕 Heart Glow</button>
-    <button type="button" class="pill" data-f="contrast(1.15) saturate(0.85)" data-o="mugshot" onclick="pickFilter(this)">🚔 Mugshot</button>
-    <button type="button" class="pill" data-f="sepia(0.75) contrast(1.15)" data-o="wanted" onclick="pickFilter(this)">🤠 Wanted</button>
-  </div>
   <div id="status"></div>
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
@@ -144,9 +134,11 @@
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
   </div>
   <div id="mainBtns">
-    <label class="btn" id="camBtn">📸 Take a Photo Now<input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';"></label>
+    <button type="button" class="btn" id="camBtn" onclick="takeOriginalNow()">📸 Take a Photo Now</button>
+    <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNormalFilterPicker()">🎨 Take with Filter</button>
     <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
     <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
+    <input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';">
   </div>
 
   <div id="offlineArea">
@@ -414,20 +406,38 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       btnEl.style.display = 'inline-block';
     }
 
-      function startMissionSnap() {
-      const mTxt = (activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
-      document.getElementById('mfMissionLabel').textContent = mTxt;
+    let pendingIsMission = false;
+
+    function takeOriginalNow() {
+      curF = 'none';
+      curO = 'none';
+      missionInProgress = false;
+      document.getElementById('camIn').click();
+    }
+
+    function openNormalFilterPicker() {
+      pendingIsMission = false;
+      document.getElementById('mfTitle').textContent = '🎨 Pick a Filter';
+      const lbl = document.getElementById('mfMissionLabel');
+      lbl.textContent = '';
+      lbl.style.display = 'none';
+      document.getElementById('missionFilterModal').style.display = 'flex';
+    }
+
+    function startMissionSnap() {
+      pendingIsMission = true;
+      document.getElementById('mfTitle').textContent = '🎨 Pick a Filter for Your Mission';
+      const lbl = document.getElementById('mfMissionLabel');
+      lbl.textContent = (activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
+      lbl.style.display = lbl.textContent ? 'block' : 'none';
       document.getElementById('missionFilterModal').style.display = 'flex';
     }
 
     function pickMissionFilter(f, o) {
       document.getElementById('missionFilterModal').style.display = 'none';
-      document.querySelectorAll('.pill').forEach(p => {
-        p.classList.toggle('active', p.dataset.f === f && p.dataset.o === o);
-      });
       curF = f;
       curO = o;
-      missionInProgress = true;
+      missionInProgress = pendingIsMission;
       document.getElementById('camIn').click();
     }
 
