@@ -406,7 +406,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
     async function updatePolaroidNote() {
       if (!pendingReview || !pendingReview.rawFile) return;
       const noteVal = document.getElementById('polaroidNote').value;
-      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, 'polaroid', noteVal);
+      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, 'polaroid', noteVal, pendingReview.missionText || '');
       pendingReview.dataUrl = dataUrl;
       pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
       document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
@@ -424,12 +424,13 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       noteBox.value = '';
       noteBox.style.display = (ovl === 'polaroid') ? 'block' : 'none';
 
-      const dataUrl = await drawPhoto(file, curF, ovl, '');
+      const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
+      const dataUrl = await drawPhoto(file, curF, ovl, '', activeMissionText);
       const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
       const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       const fName = guest + '_photo_' + Date.now() + '.jpg';
 
-      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, fileObj: buildFileObj(dataUrl, fName) };
+      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, missionText: activeMissionText, fileObj: buildFileObj(dataUrl, fName) };
       missionInProgress = false;
       st.textContent = '';
       document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
