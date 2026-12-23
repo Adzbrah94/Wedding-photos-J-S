@@ -101,9 +101,9 @@
   </div>
   <input type="text" id="guestName" class="name-input" placeholder="Your Name (optional)">
     <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
-  <div class="mission-box">
+  <div id="missionBox" class="mission-box">
     <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
-    <button type="button" class="mission-next" onclick="nextMission()">🔄 Next</button>
+    <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
   </div>
   <div class="filters">
     <button type="button" class="pill active" data-f="none" data-o="none" onclick="pickFilter(this)">✨ Original</button>
@@ -351,13 +351,42 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       '👞 Show off your dancing shoes!',
       '❤️ Recreate a romantic movie pose!',
       '🥳 Catch the wildest table at the reception!',
-      '📸 Take a group selfie using the Polaroid frame!'
+      '📸 Take a group selfie using the Polaroid frame!',
+      '🌸 Capture your favourite floral arrangement or table decor!',
+      '🥂 Snap a photo of someone giving a toast!',
+      '👶 Get a cute photo of the youngest guest at the wedding!',
+      '🕺 Catch a mid-air jump or epic spin on the dance floor!',
+      '🎶 Snap a selfie with the DJ or band in the background!',
+      '🍽️ Show off your meal before digging in!',
+      '😘 Capture a couple sharing a kiss or slow dance!',
+      '🎩 Take a black-and-white portrait with the B&W filter!',
+      '🌙 Snap a late-night party selfie before heading home!'
     ];
-    let missionIdx = Math.floor(Math.random() * MISSIONS.length);
-    function nextMission() {
-      missionIdx = (missionIdx + 1) % MISSIONS.length;
-      const el = document.getElementById('missionText');
-      if (el) el.textContent = MISSIONS.at(missionIdx);
+    let doneMissions = [];
+    try { doneMissions = JSON.parse(localStorage.getItem('wDoneMissions') || '[]'); } catch (e) {}
+    let activeMissionIdx = -1;
+    let missionInProgress = false;
+
+    function pickNextMission() {
+      const remaining = MISSIONS.map((m, idx) => idx).filter(idx => !doneMissions.includes(idx));
+      const box = document.getElementById('missionBox');
+      const txtEl = document.getElementById('missionText');
+      const btnEl = document.getElementById('missionBtn');
+      if (!box || !txtEl || !btnEl) return;
+      if (remaining.length === 0) {
+        activeMissionIdx = -1;
+        txtEl.textContent = '🎉 All ' + MISSIONS.length + ' Photo Missions Completed! You are a legend!';
+        btnEl.style.display = 'none';
+        return;
+      }
+      activeMissionIdx = remaining.at(Math.floor(Math.random() * remaining.length));
+      txtEl.textContent = MISSIONS.at(activeMissionIdx);
+      btnEl.style.display = 'inline-block';
+    }
+
+    function startMissionSnap() {
+      missionInProgress = true;
+      document.getElementById('camIn').click();
     }
 
     let guestSnapCount = 0;
@@ -371,8 +400,9 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         badge.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!';
       }
     }
-   nextMission();
+    pickNextMission();
     if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
+
     async function updatePolaroidNote() {
       if (!pendingReview || !pendingReview.rawFile) return;
       const noteVal = document.getElementById('polaroidNote').value;
@@ -399,7 +429,8 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       const fName = guest + '_photo_' + Date.now() + '.jpg';
 
-      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, fileObj: buildFileObj(dataUrl, fName) };
+      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, fileObj: buildFileObj(dataUrl, fName) };
+      missionInProgress = false;
       st.textContent = '';
       document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
       document.getElementById('reviewBox').style.display = 'block';
@@ -413,6 +444,12 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       pendingReview = null;
       document.getElementById('reviewBox').style.display = 'none';
       document.getElementById('mainBtns').style.display = 'block';
+
+      if (item.isMission && activeMissionIdx !== -1 && !doneMissions.includes(activeMissionIdx)) {
+        doneMissions.push(activeMissionIdx);
+        try { localStorage.setItem('wDoneMissions', JSON.stringify(doneMissions)); } catch (e) {}
+        pickNextMission();
+      }
 
       if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
 
