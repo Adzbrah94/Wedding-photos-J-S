@@ -102,7 +102,10 @@
   <input type="text" id="guestName" class="name-input" placeholder="Your Name (optional)">
     <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
   <div id="missionBox" class="mission-box">
-    <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
+    <div style="flex:1;">
+      <div style="font-size:0.72rem;font-weight:800;color:#9a7b1c;letter-spacing:0.4px;margin-bottom:2px;">🎯 PHOTO MISSION • <span id="missionProg">0/25</span> COMPLETED</div>
+      <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
+    </div>
     <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
   </div>
   <div class="filters">
@@ -380,7 +383,9 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       const box = document.getElementById('missionBox');
       const txtEl = document.getElementById('missionText');
       const btnEl = document.getElementById('missionBtn');
+      const progEl = document.getElementById('missionProg');
       if (!box || !txtEl || !btnEl) return;
+      if (progEl) progEl.textContent = doneMissions.length + '/' + MISSIONS.length;
       if (remaining.length === 0) {
         activeMissionIdx = -1;
         txtEl.textContent = '🎉 All ' + MISSIONS.length + ' Photo Missions Completed! You are a legend!';
@@ -717,7 +722,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
               const fontSize = Math.max(16, Math.round(m * 0.025));
               ctx.font = '700 ' + fontSize + 'px sans-serif';
-              const label = '🎯 MISSION: ' + cleanM;
+            const label = '🎯 ' + cleanM;
               const bh = Math.round(fontSize * 1.95), r = bh / 2;
               const tw = Math.min(c.width * 0.88, ctx.measureText(label).width + bh * 1.2);
               let topOffset = Math.round(m * 0.032);
