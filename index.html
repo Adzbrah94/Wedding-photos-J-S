@@ -155,23 +155,25 @@ e.preventDefault();
 deferredPrompt = e;
 if (!isStandalone) installBtn.style.display = 'block';
 });
-function onAppInstalled() {
-installBtn.style.display = 'none';
-deferredPrompt = null;
-document.body.textContent = '';
-const wrap = document.createElement('div');
-wrap.style.cssText = 'padding:44px 20px;max-width:420px;margin:auto;text-align:center;';
-const h = document.createElement('h1');
-h.textContent = '✅ App Installed!';
-const p = document.createElement('p');
-p.style.cssText = 'font-size:1.05rem;line-height:1.5;color:#333;margin-top:12px;';
-p.innerHTML = 'Close this browser tab and tap the black & gold J & S icon on your Home Screen to open your offline camera app.';
-wrap.appendChild(h);
-wrap.appendChild(p);
-document.body.appendChild(wrap);
-try { window.close(); } catch (e) {}
-}
-window.addEventListener('appinstalled', onAppInstalled);
+    let installHandled = false;
+    function onAppInstalled() {
+      if (installHandled) return;
+      installHandled = true;
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+      document.body.textContent = '';
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'padding:44px 20px;max-width:420px;margin:auto;text-align:center;';
+      const h = document.createElement('h1');
+      h.textContent = '✅ App Installed!';
+      const p = document.createElement('p');
+      p.style.cssText = 'font-size:1.05rem;line-height:1.5;color:#333;margin-top:12px;';
+      p.innerHTML = 'Close this browser tab and tap the black &amp; gold <b>J &amp; S</b> icon on your Home Screen to open your offline camera app.';
+      wrap.appendChild(h);
+      wrap.appendChild(p);
+      document.body.appendChild(wrap);
+    }
+    window.addEventListener('appinstalled', onAppInstalled);
 async function triggerInstall() {
 if (deferredPrompt) {
 deferredPrompt.prompt();
