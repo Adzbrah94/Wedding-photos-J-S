@@ -147,7 +147,13 @@
     if (isApple) {
 document.getElementById('saveBothBtn').style.display = 'none';
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!refreshing) { refreshing = true; window.location.reload(); }
+  });
+}
 const installBtn = document.getElementById('installBtn');
 if (!isStandalone) installBtn.style.display = 'block';
 window.addEventListener('beforeinstallprompt', e => {
