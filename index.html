@@ -591,7 +591,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         refreshStatus();
       }
     }
-    function drawPhoto(file, flt, ovl, note) {
+    function drawPhoto(file, flt, ovl, note, missionTxt) {
       return new Promise(res => {
         const rd = new FileReader();
         rd.onload = e => {
@@ -701,6 +701,20 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
                 txt(TITLE, w / 2, h - Math.round(m * 0.068), 'italic 600 ' + Math.round(m * 0.044) + 'px Georgia, serif', '#fff');
                 txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.025) + 'px sans-serif', '#fff');
               }
+            }
+                        if (missionTxt) {
+              const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
+              const fontSize = Math.max(14, Math.round(Math.min(c.width, c.height) * 0.023));
+              ctx.font = '700 ' + fontSize + 'px sans-serif';
+              const label = '🎯 MISSION: ' + cleanM;
+              const tw = Math.min(c.width * 0.9, ctx.measureText(label).width + fontSize * 1.6);
+              const bh = Math.round(fontSize * 1.9);
+              const bx = (c.width - tw) / 2, by = Math.round(Math.min(c.width, c.height) * 0.035);
+              ctx.fillStyle = 'rgba(17, 17, 17, 0.78)';
+              ctx.beginPath(); ctx.roundRect(bx, by, tw, bh, bh / 2); ctx.fill();
+              ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.1)); ctx.stroke();
+              ctx.fillStyle = '#f5d76e'; ctx.textAlign = 'center';
+              ctx.fillText(label, c.width / 2, by + bh * 0.68, tw - fontSize);
             }
             res(c.toDataURL('image/jpeg', 0.98));
           };
