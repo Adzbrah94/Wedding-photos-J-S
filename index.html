@@ -679,7 +679,13 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         const p = document.createElement('div');
         p.style.cssText = 'position:fixed;top:-12px;left:' + (Math.random() * 100) + 'vw;width:8px;height:8px;background:' + cols.at(i % cols.length) + ';border-radius:2px;z-index:9999;pointer-events:none;transition:transform 1.4s ease-out,opacity 1.4s ease-out;';
         document.body.appendChild(p);
-        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+          p.style.transform = 'translate(' + ((Math.random() - 0.5) * 140) + 'px,' + (window.innerHeight + 30) + 'px) rotate(' + (Math.random() * 540) + 'deg)';
+          p.style.opacity = '0';
+        });
+        setTimeout(() => p.remove(), 1500);
+      }
+    }
         function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
       </script>
 </body>
