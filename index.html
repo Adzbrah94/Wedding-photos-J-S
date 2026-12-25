@@ -117,6 +117,16 @@
       <button type="button" class="btn btn-del" onclick="document.getElementById('missionFilterModal').style.display='none'">Cancel</button>
     </div>
   </div>
+    <div id="noteModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card">
+      <h3>💌 A Note for Jarod &amp; Sophie</h3>
+      <p>Write a marriage tip, favorite memory, or funny prediction for our album:</p>
+      <input type="text" id="noteSender" class="name-input" placeholder="Your Name" style="margin-bottom:8px;">
+      <textarea id="noteText" rows="4" maxlength="240" placeholder="Write your message here..." style="width:100%;box-sizing:border-box;padding:10px;border:2px solid #dcdde1;border-radius:8px;font-family:inherit;font-size:0.95rem;margin-bottom:10px;resize:none;"></textarea>
+      <button type="button" class="btn btn-both" onclick="submitWeddingNote()">☁️ Save Note to Wedding Album</button>
+      <button type="button" class="btn btn-del" onclick="document.getElementById('noteModal').style.display='none'">Cancel</button>
+    </div>
+  </div>
    <div id="nameWrap" style="display:flex;gap:8px;margin-bottom:11px;">
     <input type="text" id="guestName" class="name-input" placeholder="Your Name" style="margin-bottom:0;flex:1;" onkeydown="if(event.key==='Enter')saveGuestName()">
     <button type="button" class="btn" onclick="saveGuestName()" style="width:auto;margin-bottom:0;padding:11px 16px;">Save</button>
@@ -133,6 +143,13 @@
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
         <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="display:none;margin-bottom:9px;">
+        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'👑 VIP')">👑 VIP</button>
+      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'🥂 CHEERS!')">🥂 Cheers</button>
+      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'💃 PARTY')">💃 Party</button>
+      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'❤️ LOVE')">❤️ Love</button>
+      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'🔥 LIT')">🔥 Lit</button>
+    </div>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
@@ -141,6 +158,8 @@
     <button type="button" class="btn" id="camBtn" onclick="takeOriginalNow()">📸 Take a Photo Now</button>
     <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNormalFilterPicker()">🎨 Take with Filter</button>
     <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
+        <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNoteModal()">💌 Leave a Note for Jarod &amp; Sophie</button>
+    <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNoteModal()">💌 Leave a Note for Jarod &amp; Sophie</button>
     <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
     <input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';">
   </div>
@@ -498,13 +517,59 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
     pickNextMission();
     if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
 
-    async function updatePolaroidNote() {
+    let selectedProp = '';
+
+    async function refreshPreviewCanvas() {
       if (!pendingReview || !pendingReview.rawFile) return;
-      const noteVal = document.getElementById('polaroidNote').value;
-      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, 'polaroid', noteVal, pendingReview.missionText || '');
+      const ovl = curO !== 'none' ? curO : 'stamp';
+      const noteVal = (ovl === 'polaroid') ? document.getElementById('polaroidNote').value : '';
+      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, ovl, noteVal, pendingReview.missionText || '', selectedProp);
       pendingReview.dataUrl = dataUrl;
       pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
       document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
+    }
+
+    function toggleProp(btn, propLabel) {
+      if (selectedProp === propLabel) {
+        selectedProp = '';
+        btn.classList.remove('active');
+      } else {
+        document.querySelectorAll('.prop-pill').forEach(p => p.classList.remove('active'));
+        selectedProp = propLabel;
+        btn.classList.add('active');
+      }
+      refreshPreviewCanvas();
+    }
+
+    async function updatePolaroidNote() {
+      await refreshPreviewCanvas();
+    }
+
+    function openNoteModal() {
+      document.getElementById('noteSender').value = nameEl.value.trim();
+      document.getElementById('noteText').value = '';
+      document.getElementById('noteModal').style.display = 'flex';
+    }
+
+    function submitWeddingNote() {
+      const msg = document.getElementById('noteText').value.trim();
+      if (!msg) { document.getElementById('noteText').focus(); return; }
+      const sender = document.getElementById('noteSender').value.trim() || nameEl.value.trim() || 'A Wedding Guest';
+      document.getElementById('noteModal').style.display = 'none';
+
+      const dataUrl = drawNoteCard(msg, sender);
+      const safeSender = sender.replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const fName = safeSender + '_note_' + Date.now() + '.jpg';
+      const item = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: false, fileObj: buildFileObj(dataUrl, fName) };
+
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      totalQueued++;
+      saveToVault(item);
+      queue.push(item);
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
     }
 
     async function previewCaptured(files) {
@@ -515,12 +580,14 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       st.className = '';
       st.textContent = '✨ Preparing preview...';
 
+      selectedProp = '';
+      document.querySelectorAll('.prop-pill').forEach(p => p.classList.remove('active'));
       const noteBox = document.getElementById('polaroidNote');
       noteBox.value = '';
       noteBox.style.display = (ovl === 'polaroid') ? 'block' : 'none';
 
       const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
-      const dataUrl = await drawPhoto(file, curF, ovl, '', activeMissionText);
+      const dataUrl = await drawPhoto(file, curF, ovl, '', activeMissionText, '');
       const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
       const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       const fName = guest + '_photo_' + Date.now() + '.jpg';
@@ -687,7 +754,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         refreshStatus();
       }
     }
-    function drawPhoto(file, flt, ovl, note, missionTxt) {
+     function drawPhoto(file, flt, ovl, note, missionTxt, propTxt) {
       return new Promise(res => {
         const rd = new FileReader();
         rd.onload = e => {
@@ -823,12 +890,72 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               ctx.fillText(label, c.width / 2, by + bh * 0.67, tw - bh * 0.8);
               ctx.restore();
             }
+                        if (propTxt) {
+              ctx.save();
+              ctx.shadowBlur = 6; ctx.shadowColor = 'rgba(0,0,0,0.45)';
+              const pSize = Math.max(22, Math.round(m * 0.048));
+              ctx.font = '800 ' + pSize + 'px sans-serif';
+              const pbH = Math.round(pSize * 1.75), pr = pbH / 2;
+              const pbW = ctx.measureText(propTxt).width + pbH * 1.1;
+              let py = c.height - pbH - Math.round(m * 0.14);
+              if (ovl === 'polaroid') py = h + Math.round(m * 0.055) - pbH - Math.round(m * 0.03);
+              else if (ovl === 'mugshot' || ovl === 'wanted') py = h - pbH - Math.round(m * 0.03);
+              else if (ovl === 'film') py = h + Math.round(h * 0.11) - pbH - Math.round(m * 0.03);
+              const px = c.width - pbW - Math.round(m * 0.045);
+              ctx.beginPath();
+              ctx.arc(px + pr, py + pr, pr, Math.PI * 0.5, Math.PI * 1.5);
+              ctx.arc(px + pbW - pr, py + pr, pr, Math.PI * 1.5, Math.PI * 0.5);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.fill();
+              ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(3, Math.round(pSize * 0.1)); ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = '#111'; ctx.textAlign = 'center';
+              ctx.fillText(propTxt, px + pbW / 2, py + pbH * 0.68);
+              ctx.restore();
+            }
             res(c.toDataURL('image/jpeg', 0.98));
           };
           img.onerror = () => res(e.target.result); img.src = e.target.result;
         };
         rd.readAsDataURL(file);
       });
+    }
+        function drawNoteCard(msg, sender) {
+      const c = document.createElement('canvas'), ctx = c.getContext('2d');
+      const W = 1080, H = 1080;
+      c.width = W; c.height = H;
+      ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14; ctx.strokeRect(42, 42, W - 84, H - 84);
+      ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 3; ctx.strokeRect(64, 64, W - 128, H - 128);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9a7b1c'; ctx.font = '700 26px sans-serif';
+      ctx.fillText('💌 A NOTE FOR THE NEWLYWEDS 💌', W / 2, 148);
+      ctx.fillStyle = '#111'; ctx.font = 'italic 700 54px Georgia, serif';
+      ctx.fillText(TITLE, W / 2, 222);
+
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(280, 260); ctx.lineTo(800, 260); ctx.stroke();
+
+      ctx.fillStyle = '#222'; ctx.font = 'italic 38px Georgia, serif';
+      const words = msg.trim().split(/\s+/), lines = [];
+      let line = '';
+      words.forEach(w => {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = w; }
+        else line = test;
+      });
+      if (line) lines.push(line);
+      const lineH = 56, blockH = lines.length * lineH;
+      let startY = Math.max(350, (H - blockH) / 2 + 20);
+      lines.slice(0, 8).forEach((ln, idx) => ctx.fillText(ln, W / 2, startY + idx * lineH));
+
+      const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+      ctx.fillStyle = '#2c3e50'; ctx.font = '700 32px Georgia, serif';
+      ctx.fillText('— ' + (sender || 'A Wedding Guest'), W / 2, H - 175);
+      ctx.fillStyle = '#666'; ctx.font = '600 24px sans-serif';
+      ctx.fillText(DATE.toUpperCase() + ' • ' + TIME, W / 2, H - 125);
+      return c.toDataURL('image/jpeg', 0.96);
     }
 
     function popConfetti() {
