@@ -143,6 +143,10 @@
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
         <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="display:none;margin-bottom:9px;">
+        <div id="heartControls" style="display:none;background:#fff5f8;border:1.5px solid #f4a4b8;border-radius:8px;padding:8px 10px;margin-bottom:9px;">
+      <div style="font-size:0.78rem;font-weight:700;color:#8e244d;margin-bottom:4px;">💕 Drag photo to move heart • Slide to resize</div>
+      <input type="range" id="heartSizeSlider" min="0.25" max="0.85" step="0.03" value="0.56" oninput="updateHeartSize(this.value)" style="width:100%;accent-color:#8e244d;">
+    </div>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
@@ -509,13 +513,39 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
     pickNextMission();
     if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
 
-    let selectedProp = '';
+        let selectedProp = '';
+    let heartPos = { x: 0.5, y: 0.44, s: 0.56 };
+    let heartDragging = false;
+
+    function updateHeartSize(val) {
+      heartPos.s = parseFloat(val);
+      refreshPreviewCanvas();
+    }
+
+    (function bindHeartDrag() {
+      const imgEl = document.getElementById('reviewImg');
+      if (!imgEl) return;
+      const moveHeart = (clientX, clientY) => {
+        if (curO !== 'heart' || !pendingReview) return;
+        const rect = imgEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        heartPos.x = Math.max(0.1, Math.min(0.9, (clientX - rect.left) / rect.width));
+        heartPos.y = Math.max(0.1, Math.min(0.85, (clientY - rect.top) / rect.height));
+        refreshPreviewCanvas();
+      };
+      imgEl.addEventListener('touchstart', e => { if (curO === 'heart') { heartDragging = true; e.preventDefault(); moveHeart(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
+      imgEl.addEventListener('touchmove', e => { if (heartDragging && curO === 'heart') { e.preventDefault(); moveHeart(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
+      imgEl.addEventListener('touchend', () => { heartDragging = false; });
+      imgEl.addEventListener('mousedown', e => { if (curO === 'heart') { heartDragging = true; moveHeart(e.clientX, e.clientY); } });
+      window.addEventListener('mousemove', e => { if (heartDragging && curO === 'heart') moveHeart(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', () => { heartDragging = false; });
+    })();
 
     async function refreshPreviewCanvas() {
       if (!pendingReview || !pendingReview.rawFile) return;
       const ovl = curO !== 'none' ? curO : 'stamp';
       const noteVal = (ovl === 'polaroid') ? document.getElementById('polaroidNote').value : '';
-      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, ovl, noteVal, pendingReview.missionText || '', selectedProp);
+      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, ovl, noteVal, pendingReview.missionText || '', selectedProp, heartPos);
       pendingReview.dataUrl = dataUrl;
       pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
       document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
@@ -573,13 +603,17 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       st.textContent = '✨ Preparing preview...';
 
       selectedProp = '';
-      document.querySelectorAll('.prop-pill').forEach(p => p.classList.remove('active'));
+      heartPos = { x: 0.5, y: 0.44, s: 0.56 };
+      const slider = document.getElementById('heartSizeSlider');
+      if (slider) slider.value = '0.56';
+      document.getElementById('heartControls').style.display = (ovl === 'heart') ? 'block' : 'none';
+
       const noteBox = document.getElementById('polaroidNote');
       noteBox.value = '';
       noteBox.style.display = (ovl === 'polaroid') ? 'block' : 'none';
 
       const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
-      const dataUrl = await drawPhoto(file, curF, ovl, '', activeMissionText, '');
+      const dataUrl = await drawPhoto(file, curF, ovl, '', activeMissionText, '', heartPos);
       const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
       const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       const fName = guest + '_photo_' + Date.now() + '.jpg';
