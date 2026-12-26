@@ -127,6 +127,14 @@
       <button type="button" class="btn btn-del" onclick="document.getElementById('noteModal').style.display='none'">Cancel</button>
     </div>
   </div>
+    <div id="missionListModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card">
+      <h3>🎯 All Wedding Photo Missions</h3>
+      <p>Tap any mission below to pick a filter and snap it:</p>
+      <div id="missionListItems" style="max-height:310px;overflow-y:auto;margin-bottom:10px;padding-right:2px;"></div>
+      <button type="button" class="btn btn-del" style="margin-bottom:0;" onclick="document.getElementById('missionListModal').style.display='none'">Close</button>
+    </div>
+  </div>
    <div id="nameWrap" style="display:flex;gap:8px;margin-bottom:11px;">
     <input type="text" id="guestName" class="name-input" placeholder="Your Name" style="margin-bottom:0;flex:1;" onkeydown="if(event.key==='Enter')saveGuestName()">
     <button type="button" class="btn" onclick="saveGuestName()" style="width:auto;margin-bottom:0;padding:11px 16px;">Save</button>
@@ -137,7 +145,10 @@
       <div style="font-size:0.72rem;font-weight:800;color:#9a7b1c;letter-spacing:0.4px;margin-bottom:2px;">🎯 PHOTO MISSION • <span id="missionProg">0/25</span> COMPLETED</div>
       <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
     </div>
-    <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
+    <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+      <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
+      <button type="button" class="mission-next" style="background:#fffdf5;color:#111;border:1px solid #d4af37;" onclick="openMissionList()">📋 All</button>
+    </div>
   </div>
   <div id="status"></div>
   <div id="reviewBox">
@@ -490,7 +501,35 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       lbl.style.display = lbl.textContent ? 'block' : 'none';
       document.getElementById('missionFilterModal').style.display = 'flex';
     }
+        function openMissionList() {
+      const listEl = document.getElementById('missionListItems');
+      listEl.textContent = '';
+      MISSIONS.forEach((m, idx) => {
+        const isDone = doneMissions.includes(idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn ' + (isDone ? 'btn-sec' : '');
+        btn.style.cssText = 'text-align:left;font-size:0.86rem;padding:10px 12px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (isDone ? 'opacity:0.6;background:#f4f4f4;border-color:#ccc;color:#555;' : '');
+        const spanTxt = document.createElement('span');
+        spanTxt.textContent = m;
+        const badge = document.createElement('span');
+        badge.style.cssText = 'flex-shrink:0;font-weight:800;font-size:0.78rem;';
+        badge.textContent = isDone ? '✅ Done' : '📸 Snap';
+        btn.appendChild(spanTxt);
+        btn.appendChild(badge);
+        if (!isDone) btn.onclick = () => selectMissionFromList(idx);
+        listEl.appendChild(btn);
+      });
+      document.getElementById('missionListModal').style.display = 'flex';
+    }
 
+    function selectMissionFromList(idx) {
+      document.getElementById('missionListModal').style.display = 'none';
+      activeMissionIdx = idx;
+      const txtEl = document.getElementById('missionText');
+      if (txtEl) txtEl.textContent = MISSIONS.at(idx);
+      startMissionSnap();
+    }
     function pickMissionFilter(f, o) {
       document.getElementById('missionFilterModal').style.display = 'none';
       curF = f;
