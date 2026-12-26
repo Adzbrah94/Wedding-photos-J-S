@@ -1,4 +1,4 @@
-const CACHE = 'js-wedding-v61';
+const CACHE = 'js-wedding-v62';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png', './icon.svg'];
 
 self.addEventListener('install', e => {
