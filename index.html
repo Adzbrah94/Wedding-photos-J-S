@@ -81,7 +81,6 @@
       <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
     </div>
   </div>
-
   <div id="snapsModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3>📂 My Wedding Snaps</h3>
@@ -126,626 +125,720 @@
   <div id="missionBox" class="mission-box">
     <div style="flex:1;">
       <div style="font-size:0.72rem;font-weight:800;color:#9a7b1c;letter-spacing:0.4px;margin-bottom:2px;">🎯 PHOTO MISSION • <span id="missionProg">0/25</span> COMPLETED</div>
-const WEDDING_CONFIG = {
-coupleTitle: "Jarod & Sophie's Wedding",
-weddingDate: "20th February 2027",
-camDate: "20.02.2027",
-scriptUrl: 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec'
-};
-const SCRIPT_URL = WEDDING_CONFIG.scriptUrl;
-const TITLE = WEDDING_CONFIG.coupleTitle, DATE = WEDDING_CONFIG.weddingDate;
-document.title = TITLE;
-const mainH1 = document.querySelector('h1'); if (mainH1) mainH1.textContent = TITLE;
-const noteBtnEl = document.getElementById('leaveNoteBtn'); if (noteBtnEl) noteBtnEl.textContent = '💌 Leave a Note for ' + TITLE.replace(/'s Wedding$/i, '');
-const noteModalH3 = document.getElementById('noteModalTitle'); if (noteModalH3) noteModalH3.textContent = '💌 A Note for ' + TITLE.replace(/'s Wedding$/i, '');
-let pendingReview = null, deferredPrompt = null;
-let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
-let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
-const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isApple) {
-document.getElementById('saveBothBtn').style.display = 'none';
-}
-if ('serviceWorker' in navigator) {
-navigator.serviceWorker.register('./sw.js').catch(() => {});
-let refreshing = false;
-navigator.serviceWorker.addEventListener('controllerchange', () => {
-if (!refreshing) { refreshing = true; window.location.reload(); }
-});
-}
-const installBtn = document.getElementById('installBtn');
-if (!isStandalone) installBtn.style.display = 'block';
-window.addEventListener('beforeinstallprompt', e => {
-e.preventDefault();
-deferredPrompt = e;
-if (!isStandalone) installBtn.style.display = 'block';
-});
-let installHandled = false;
-function onAppInstalled() {
-if (installHandled) return;
-installHandled = true;
-installBtn.style.display = 'none';
-deferredPrompt = null;
-document.body.textContent = '';
-const wrap = document.createElement('div');
-wrap.style.cssText = 'padding:44px 20px;max-width:420px;margin:auto;text-align:center;';
-const h = document.createElement('h1');
-h.textContent = '✅ App Installed!';
-const p = document.createElement('p');
-p.style.cssText = 'font-size:1.05rem;line-height:1.5;color:#333;margin-top:12px;';
-p.innerHTML = 'Close this browser tab and tap the black & gold J & S icon on your Home Screen to open your offline camera app.';
-wrap.appendChild(h);
-wrap.appendChild(p);
-document.body.appendChild(wrap);
-}
-window.addEventListener('appinstalled', onAppInstalled);
-async function triggerInstall() {
-if (deferredPrompt) {
-deferredPrompt.prompt();
-const choice = await deferredPrompt.userChoice;
-if (choice && choice.outcome === 'accepted') onAppInstalled();
-deferredPrompt = null;
-} else {
-if (!isApple) {
-const card = document.querySelector('#iosModal .modal-card');
-card.textContent = '';
-const h = document.createElement('h3'); h.textContent = 'Install J&S Wedding Camera';
-const p = document.createElement('p'); p.textContent = 'Save this app to your phone so it works offline all night:';
-const s1 = document.createElement('div'); s1.className = 'step-row'; s1.innerHTML = '1. Tap the ⋮ menu icon in the top-right of Chrome.';
-const s2 = document.createElement('div'); s2.className = 'step-row'; s2.innerHTML = '2. Tap Install app or Add to Home screen.';
-const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.cssText = 'margin-top:10px;margin-bottom:0;'; b.textContent = 'Got It';
-b.onclick = () => { document.getElementById('iosModal').style.display = 'none'; };
-card.appendChild(h); card.appendChild(p); card.appendChild(s1); card.appendChild(s2); card.appendChild(b);
-}
-document.getElementById('iosModal').style.display = 'flex';
-}
-}
-const nameEl = document.getElementById('guestName');
-function showSavedNameBadge(n) {
-document.getElementById('nameWrap').style.display = 'none';
-const badge = document.getElementById('savedNameBadge');
-badge.textContent = '👤 Snapping as ' + n + ' ✎';
-badge.style.display = 'inline-block';
-}
-function saveGuestName() {
-const val = nameEl.value.trim();
-if (!val) { nameEl.focus(); return; }
-try { localStorage.setItem('wGuest', val); } catch (e) {}
-showSavedNameBadge(val);
-}
-function editGuestName() {
-document.getElementById('savedNameBadge').style.display = 'none';
-document.getElementById('nameWrap').style.display = 'flex';
-nameEl.focus();
-}
-try {
-const savedGuest = (localStorage.getItem('wGuest') || '').trim();
-if (savedGuest) { nameEl.value = savedGuest; showSavedNameBadge(savedGuest); }
-} catch (e) {}
-function toBlobUrl(dataUrl, fileName) {
-const f = buildFileObj(dataUrl, fileName);
-return URL.createObjectURL(f);
-}
-function openVault() {
-return new Promise((res, rej) => {
-const req = indexedDB.open('JSWeddingVault', 2);
-req.onupgradeneeded = () => {
-const db = req.result;
-if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
-if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: 'id' });
-};
-req.onsuccess = () => res(req.result);
-req.onerror = () => rej(req.error);
-});
-}
-async function saveToVault(item) {
-try {
-const db = await openVault();
-db.transaction('photos', 'readwrite').objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
-} catch (e) {}
-}
-async function removeFromVault(id) {
-try {
-const db = await openVault();
-db.transaction('photos', 'readwrite').objectStore('photos').delete(id);
-} catch (e) {}
-}
-async function saveToHistory(item) {
-if (isApple) return;
-try {
-const db = await openVault();
-db.transaction('history', 'readwrite').objectStore('history').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
-if (!mySnaps.some(s => s.id === item.id)) mySnaps.unshift({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
-updateSnapsButton();
-} catch (e) {}
-}
-function updateSnapsButton() {
-const btn = document.getElementById('mySnapsBtn');
-if (!isApple && mySnaps.length > 0) {
-btn.style.display = 'block';
-btn.textContent = '📂 My Snaps (' + mySnaps.length + ')';
-} else {
-btn.style.display = 'none';
-}
-}
-async function loadVaultOnBoot() {
-try {
-const db = await openVault();
-const tx = db.transaction(['photos', 'history'], 'readonly');
-const reqPhotos = tx.objectStore('photos').getAll();
-const reqHist = tx.objectStore('history').getAll();
-reqHist.onsuccess = () => {
-mySnaps = (reqHist.result || []).reverse();
-updateSnapsButton();
-};
-reqPhotos.onsuccess = () => {
-const saved = reqPhotos.result || [];
-if (!saved.length) return;
-saved.forEach(s => {
-failed.push({ id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) });
-totalQueued++; totalDone++;
-});
-refreshStatus();
-if (navigator.onLine !== false) retryFailed();
-};
-} catch (e) {}
-}
-loadVaultOnBoot();
-function openMySnaps() {
-if (isApple) return;
-selectedSnapIds.clear();
-document.getElementById('snapsControls').style.display = 'block';
-document.getElementById('snapsSub').textContent = 'Tap photos to mark them, then save to your phone:';
-renderSnapsGrid();
-document.getElementById('snapsModal').style.display = 'flex';
-}
-function renderSnapsGrid() {
-const grid = document.getElementById('snapGrid');
-const saveBtn = document.getElementById('saveMarkedBtn');
-grid.textContent = '';
-mySnaps.forEach(s => {
-const div = document.createElement('div');
-const isSel = selectedSnapIds.has(s.id);
-div.className = 'snap-item' + (isSel ? ' selected' : '');
-div.onclick = () => {
-if (selectedSnapIds.has(s.id)) selectedSnapIds.delete(s.id);
-else selectedSnapIds.add(s.id);
-renderSnapsGrid();
-};
-const img = document.createElement('img');
-img.src = toBlobUrl(s.dataUrl, s.fName);
-const badge = document.createElement('div');
-badge.className = 'snap-badge';
-badge.textContent = isSel ? '✓' : '';
-div.appendChild(img);
-div.appendChild(badge);
-grid.appendChild(div);
-});
-saveBtn.textContent = '📲 Save Selected (' + selectedSnapIds.size + ') to Phone';
-saveBtn.style.opacity = selectedSnapIds.size > 0 ? '1' : '0.5';
-}
-function toggleSelectAllSnaps() {
-if (selectedSnapIds.size === mySnaps.length) selectedSnapIds.clear();
-else mySnaps.forEach(s => selectedSnapIds.add(s.id));
-renderSnapsGrid();
-}
-async function saveMarkedSnaps() {
-if (selectedSnapIds.size === 0 || isApple) return;
-const savedIds = Array.from(selectedSnapIds);
-const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
-await saveFilesToDevice(chosen);
-try {
-const db = await openVault();
-const tx = db.transaction('history', 'readwrite');
-savedIds.forEach(id => tx.objectStore('history').delete(id));
-} catch (e) {}
-mySnaps = mySnaps.filter(s => !selectedSnapIds.has(s.id));
-selectedSnapIds.clear();
-updateSnapsButton();
-if (mySnaps.length === 0) document.getElementById('snapsModal').style.display = 'none';
-else renderSnapsGrid();
-}
-async function clearHistoryVault() {
-if (!confirm('Clear saved snap previews from this phone? (Photos already uploaded to Google Drive stay safe!)')) return;
-try {
-const db = await openVault();
-db.transaction('history', 'readwrite').objectStore('history').clear();
-} catch (e) {}
-mySnaps = [];
-selectedSnapIds.clear();
-updateSnapsButton();
-document.getElementById('snapsModal').style.display = 'none';
-}
-window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
-setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
-const MISSIONS = [
-'🥂 Cheers with the person sitting next to you!',
-'💃 Capture the best dance move on the floor!',
-'😂 Catch someone mid-laugh!',
-'👗 Show off your wedding outfit!',
-'💍 Snap a photo with the Bride or Groom!',
-'👴👵 Get a sweet photo with the grandparents!',
-'🍹 Show us what you are drinking right now!',
-'🤝 Take a selfie with someone you just met tonight!',
-'🕶️ Strike your best party pose!',
-'🎂 Capture the wedding cake or dessert table!',
-'🎤 Snap a photo during the speeches!',
-'👨‍👩‍👧‍👦 Get the whole table together in one shot!',
-'👞 Show off your dancing shoes!',
-'❤️ Recreate a romantic movie pose!',
-'🥳 Catch the wildest table at the reception!',
-'📸 Take a group selfie using the Polaroid frame!',
-'🌸 Capture your favourite floral arrangement or table decor!',
-'🥂 Snap a photo of someone giving a toast!',
-'👶 Get a cute photo of the youngest guest at the wedding!',
-'🕺 Catch a mid-air jump or epic spin on the dance floor!',
-'🎶 Snap a selfie with the DJ or band in the background!',
-'🍽️ Show off your meal before digging in!',
-'😘 Capture a couple sharing a kiss or slow dance!',
-'🎩 Take a classy portrait with your tablemates!',
-'🌙 Snap a late-night party selfie before heading home!'
-];
-let doneMissions = [];
-try { doneMissions = JSON.parse(localStorage.getItem('wDoneMissions') || '[]'); } catch (e) {}
-let activeMissionIdx = -1;
-let missionInProgress = false;
-function pickNextMission() {
-const remaining = MISSIONS.map((m, idx) => idx).filter(idx => !doneMissions.includes(idx));
-const box = document.getElementById('missionBox');
-const txtEl = document.getElementById('missionText');
-const btnEl = document.getElementById('missionBtn');
-const progEl = document.getElementById('missionProg');
-if (!box || !txtEl || !btnEl) return;
-if (progEl) progEl.textContent = doneMissions.length + '/' + MISSIONS.length;
-if (remaining.length === 0) {
-activeMissionIdx = -1;
-txtEl.textContent = '🎉 All ' + MISSIONS.length + ' Photo Missions Completed! You are a legend!';
-btnEl.style.display = 'none';
-return;
-}
-activeMissionIdx = remaining.at(Math.floor(Math.random() * remaining.length));
-txtEl.textContent = MISSIONS.at(activeMissionIdx);
-btnEl.style.display = 'inline-block';
-}
-function takePolaroidNow() {
-missionInProgress = false;
-document.getElementById('camIn').click();
-}
-function startMissionSnap() {
-missionInProgress = true;
-document.getElementById('camIn').click();
-}
-function openMissionList() {
-const listEl = document.getElementById('missionListItems');
-listEl.textContent = '';
-MISSIONS.forEach((m, idx) => {
-const isDone = doneMissions.includes(idx);
-const btn = document.createElement('button');
-btn.type = 'button';
-btn.className = 'btn ' + (isDone ? 'btn-sec' : '');
-btn.style.cssText = 'text-align:left;font-size:0.86rem;padding:10px 12px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (isDone ? 'opacity:0.6;background:#f4f4f4;border-color:#ccc;color:#555;' : '');
-const spanTxt = document.createElement('span');
-spanTxt.textContent = m;
-const badge = document.createElement('span');
-badge.style.cssText = 'flex-shrink:0;font-weight:800;font-size:0.78rem;';
-badge.textContent = isDone ? '✅ Done' : '📸 Snap';
-btn.appendChild(spanTxt);
-btn.appendChild(badge);
-if (!isDone) btn.onclick = () => selectMissionFromList(idx);
-listEl.appendChild(btn);
-});
-document.getElementById('missionListModal').style.display = 'flex';
-}
-function selectMissionFromList(idx) {
-document.getElementById('missionListModal').style.display = 'none';
-activeMissionIdx = idx;
-const txtEl = document.getElementById('missionText');
-if (txtEl) txtEl.textContent = MISSIONS.at(idx);
-startMissionSnap();
-}
-let guestSnapCount = 0;
-try { guestSnapCount = parseInt(localStorage.getItem('wSnapCount') || '0', 10) || 0; } catch (e) {}
-function bumpSnapCounter() {
-guestSnapCount++;
-try { localStorage.setItem('wSnapCount', String(guestSnapCount)); } catch (e) {}
-const badge = document.getElementById('snapBadge');
-if (badge) {
-badge.style.display = 'inline-block';
-badge.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!';
-}
-}
-pickNextMission();
-if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
-async function updatePolaroidNote() {
-if (!pendingReview || !pendingReview.rawFile) return;
-const noteVal = document.getElementById('polaroidNote').value;
-const dataUrl = await drawPolaroid(pendingReview.rawFile, noteVal, pendingReview.missionText || '');
-pendingReview.dataUrl = dataUrl;
-pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
-document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
-}
-function openNoteModal() {
-document.getElementById('noteSender').value = nameEl.value.trim();
-document.getElementById('noteText').value = '';
-document.getElementById('noteModal').style.display = 'flex';
-}
-function submitWeddingNote() {
-const msg = document.getElementById('noteText').value.trim();
-if (!msg) { document.getElementById('noteText').focus(); return; }
-const sender = document.getElementById('noteSender').value.trim() || nameEl.value.trim() || 'A Wedding Guest';
-document.getElementById('noteModal').style.display = 'none';
-const dataUrl = drawNoteCard(msg, sender);
-const safeSender = sender.replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
-const fName = safeSender + 'note' + Date.now() + '.jpg';
-const item = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: false, fileObj: buildFileObj(dataUrl, fName) };
-if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-totalQueued++;
-saveToVault(item);
-queue.push(item);
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-async function previewCaptured(files) {
-if (!files.length) return;
-const file = files.item(0);
-const st = document.getElementById('status');
-st.className = '';
-st.textContent = '✨ Preparing Polaroid...';
-const noteBox = document.getElementById('polaroidNote');
-noteBox.value = '';
-const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
-const dataUrl = await drawPolaroid(file, '', activeMissionText);
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
-const fName = guest + 'polaroid' + Date.now() + '.jpg';
-pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, missionText: activeMissionText, fileObj: buildFileObj(dataUrl, fName) };
-missionInProgress = false;
-st.textContent = '';
-document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
-document.getElementById('reviewBox').style.display = 'block';
-document.getElementById('mainBtns').style.display = 'none';
-}
-function confirmReview(alsoSaveToPhone) {
-if (!pendingReview) return;
-const item = pendingReview;
-delete item.rawFile;
-pendingReview = null;
-document.getElementById('reviewBox').style.display = 'none';
-document.getElementById('mainBtns').style.display = 'block';
-if (item.isMission && activeMissionIdx !== -1 && !doneMissions.includes(activeMissionIdx)) {
-doneMissions.push(activeMissionIdx);
-try { localStorage.setItem('wDoneMissions', JSON.stringify(doneMissions)); } catch (e) {}
-pickNextMission();
-}
-if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
-if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-totalQueued++;
-saveToVault(item);
-if (!alsoSaveToPhone && !isApple) saveToHistory(item);
-queue.push(item);
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function retakeReview() {
-const wasMission = pendingReview ? pendingReview.isMission : false;
-pendingReview = null;
-document.getElementById('reviewBox').style.display = 'none';
-document.getElementById('mainBtns').style.display = 'block';
-refreshStatus();
-missionInProgress = wasMission;
-document.getElementById('camIn').click();
-}
-function enqueueGallery(files) {
-if (!files.length) return;
-if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-Array.from(files).forEach((file, idx) => {
-const id = Date.now() + '' + Math.random().toString(36).slice(2, 7) + '' + idx;
-queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, seq: ++totalQueued + '_' + idx });
-});
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function retryFailed() {
-if (!failed.length) return;
-const retryItems = failed.splice(0, failed.length);
-totalDone = Math.max(0, totalDone - retryItems.length);
-retryItems.forEach(it => queue.push(it));
-document.getElementById('retryBtn').style.display = 'none';
-refreshStatus();
-while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-}
-function refreshStatus() {
-const st = document.getElementById('status');
-const offArea = document.getElementById('offlineArea');
-const offList = document.getElementById('offlineList');
-const saveBtn = document.getElementById('saveAllBtn');
-const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (!isApple && failedCam.length > 0) {
-offArea.style.display = 'block';
-saveBtn.style.display = 'block';
-saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
-offList.textContent = '';
-failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
-} else {
-offArea.style.display = 'none';
-saveBtn.style.display = 'none';
-}
-if (activeWorkers > 0 || queue.length > 0) {
-st.className = '';
-st.innerHTML = '⚡ Uploading ' + totalDone + ' of ' + totalQueued + ' to Wedding Album...';
-} else if (failed.length > 0) {
-st.className = 'warn-box';
-st.innerHTML = '📵 No connection — ' + failed.length + ' photo(s) saved safely in app & will auto-upload when signal returns!';
-document.getElementById('retryBtn').style.display = 'block';
-} else if (totalQueued > 0) {
-st.className = '';
-st.innerHTML = '✅ All ' + totalOk + ' file(s) saved to Wedding Album! Thank you!';
-}
-}
-function buildFileObj(dataUrl, fileName) {
-const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
-for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
-return new File([u8], fileName, { type: mime });
-}
-async function saveFilesToDevice(items) {
-if (isApple) return;
-items.forEach(it => {
-const a = document.createElement('a');
-a.href = toBlobUrl(it.dataUrl, it.fName);
-a.download = it.fName;
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-});
-}
-async function saveOfflineBatch() {
-const failedCam = failed.filter(it => it.isCam && it.fileObj);
-if (!failedCam.length || isApple) return;
-await saveFilesToDevice(failedCam);
-}
-async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
-const res = await fetch(SCRIPT_URL, {
-method: 'POST',
-headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
-});
-if (!res.ok) throw new Error('HTTP ' + res.status);
-return await res.json();
-}
-async function spawnWorker() {
-activeWorkers++;
-try {
-while (queue.length > 0) {
-const it = queue.shift();
-const f = it.file;
-const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
-const fName = it.fName || (guest + '' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
-it.fName = fName;
-if (!it.dataUrl && f) {
-it.dataUrl = await readB64(f);
-await saveToVault(it);
-}
-let sent = false;
-for (let t = 1; t <= 2; t++) {
-if (t > 1) await new Promise(r => setTimeout(r, 1500));
-try {
-const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
-if (res && res.success) { sent = true; totalOk++; bumpSnapCounter(); popConfetti(); await removeFromVault(it.id); break; }
-} catch (e) {}
-}
-if (!sent) failed.push(it);
-totalDone++;
-refreshStatus();
-}
-} finally {
-activeWorkers--;
-refreshStatus();
-}
-}
-function drawPolaroid(file, note, missionTxt) {
-return new Promise(res => {
-const rd = new FileReader();
-rd.onload = e => {
-const img = new Image();
-img.onload = () => {
-const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
-const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
-const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
-const cleanNote = (note || '').trim();
-const b = Math.round(m * 0.055), bot = Math.round(m * (cleanNote ? 0.27 : 0.22));
-c.width = w + b * 2; c.height = h + b + bot;
-ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height);
-ctx.save();
-ctx.filter = 'contrast(1.06) saturate(1.12)';
-ctx.drawImage(img, b, b, w, h);
-ctx.restore();
-if (cleanNote) {
-txt('"' + cleanNote + '"', c.width / 2, h + b + bot * 0.34, 'italic 700 ' + Math.round(bot * 0.20) + 'px Georgia, serif', '#111');
-txt(TITLE, c.width / 2, h + b + bot * 0.62, 'italic 600 ' + Math.round(bot * 0.18) + 'px Georgia, serif', '#2c3e50');
-txt(STAMP_LINE, c.width / 2, h + b + bot * 0.85, '600 ' + Math.round(bot * 0.13) + 'px sans-serif', '#666');
-} else {
-txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
-txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
-}
-if (missionTxt) {
-ctx.save();
-ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
-const fontSize = Math.max(16, Math.round(m * 0.025));
-ctx.font = '700 ' + fontSize + 'px sans-serif';
-const label = '🎯 ' + cleanM;
-const bh = Math.round(fontSize * 1.95), r = bh / 2;
-const tw = Math.min(c.width * 0.88, ctx.measureText(label).width + bh * 1.2);
-const bx = (c.width - tw) / 2, by = Math.round(b + m * 0.032);
-ctx.beginPath();
-ctx.arc(bx + r, by + r, r, Math.PI * 0.5, Math.PI * 1.5);
-ctx.arc(bx + tw - r, by + r, r, Math.PI * 1.5, Math.PI * 0.5);
-ctx.closePath();
-ctx.fillStyle = 'rgba(17, 17, 17, 0.82)'; ctx.fill();
-ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.1)); ctx.stroke();
-ctx.fillStyle = '#f5d76e'; ctx.textAlign = 'center';
-ctx.fillText(label, c.width / 2, by + bh * 0.67, tw - bh * 0.8);
-ctx.restore();
-}
-res(c.toDataURL('image/jpeg', 0.98));
-};
-img.onerror = () => res(e.target.result); img.src = e.target.result;
-};
-rd.readAsDataURL(file);
-});
-}
-function drawNoteCard(msg, sender) {
-const c = document.createElement('canvas'), ctx = c.getContext('2d');
-const W = 1080, H = 1080;
-c.width = W; c.height = H;
-ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, W, H);
-ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14; ctx.strokeRect(42, 42, W - 84, H - 84);
-ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 3; ctx.strokeRect(64, 64, W - 128, H - 128);
-ctx.textAlign = 'center';
-ctx.fillStyle = '#9a7b1c'; ctx.font = '700 26px sans-serif';
-ctx.fillText('💌 A NOTE FOR THE NEWLYWEDS 💌', W / 2, 148);
-ctx.fillStyle = '#111'; ctx.font = 'italic 700 54px Georgia, serif';
-ctx.fillText(TITLE, W / 2, 222);
-ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3;
-ctx.beginPath(); ctx.moveTo(280, 260); ctx.lineTo(800, 260); ctx.stroke();
-ctx.fillStyle = '#222'; ctx.font = 'italic 38px Georgia, serif';
-const words = msg.trim().split(/\s+/), lines = [];
-let line = '';
-words.forEach(w => {
-const test = line ? line + ' ' + w : w;
-if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = w; }
-else line = test;
-});
-if (line) lines.push(line);
-const lineH = 56, blockH = lines.length * lineH;
-let startY = Math.max(350, (H - blockH) / 2 + 20);
-lines.slice(0, 8).forEach((ln, idx) => ctx.fillText(ln, W / 2, startY + idx * lineH));
-const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-ctx.fillStyle = '#2c3e50'; ctx.font = '700 32px Georgia, serif';
-ctx.fillText('— ' + (sender || 'A Wedding Guest'), W / 2, H - 175);
-ctx.fillStyle = '#666'; ctx.font = '600 24px sans-serif';
-ctx.fillText(DATE.toUpperCase() + ' • ' + TIME, W / 2, H - 125);
-return c.toDataURL('image/jpeg', 0.96);
-}
-function popConfetti() {
-const cols = ['#d4af37', '#f1c40f', '#ffffff', '#e74c3c', '#27ae60'];
-for (let i = 0; i < 28; i++) {
-const p = document.createElement('div');
-p.style.cssText = 'position:fixed;top:-12px;left:' + (Math.random() * 100) + 'vw;width:8px;height:8px;background:' + cols.at(i % cols.length) + ';border-radius:2px;z-index:9999;pointer-events:none;transition:transform 1.4s ease-out,opacity 1.4s ease-out;';
-document.body.appendChild(p);
-requestAnimationFrame(() => {
-p.style.transform = 'translate(' + ((Math.random() - 0.5) * 140) + 'px,' + (window.innerHeight + 30) + 'px) rotate(' + (Math.random() * 540) + 'deg)';
-p.style.opacity = '0';
-});
-setTimeout(() => p.remove(), 1500);
-}
-}
-  function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+      <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+      <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
+      <button type="button" class="mission-next" style="background:#fffdf5;color:#111;border:1px solid #d4af37;" onclick="openMissionList()">📋 All</button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+  <div id="reviewBox">
+    <img id="reviewImg" alt="Photo Preview">
+    <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="margin-bottom:9px;">
+    <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
+    <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
+    <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
+  </div>
+
+  <div id="mainBtns">
+    <button type="button" class="btn" id="camBtn" onclick="takePolaroidNow()">📸 Take a Photo Now</button>
+    <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
+    <button type="button" id="leaveNoteBtn" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNoteModal()">💌 Leave a Note for Jarod &amp; Sophie</button>
+    <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
+    <input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';">
+  </div>
+
+  <div id="offlineArea">
+    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveOfflineBatch()">📲 Save Queued Photos to Phone</button>
+    <div id="offlineList"></div>
+  </div>
+  <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
+  <div style="text-align:center;"><span id="savedNameBadge" onclick="editGuestName()" style="display:none;background:#eae7e1;color:#2c3e50;font-size:0.8rem;font-weight:700;padding:4px 11px;border-radius:14px;margin-bottom:8px;cursor:pointer;"></span></div>
+  <button type="button" id="installBtn" class="install-btn" onclick="triggerInstall()">📲 Install Camera App (Works Offline)</button>
+  <script>
+    const WEDDING_CONFIG = {
+      coupleTitle: "Jarod & Sophie's Wedding",
+      weddingDate: "20th February 2027",
+      camDate: "20.02.2027",
+      scriptUrl: 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec'
+    };
+    const SCRIPT_URL = WEDDING_CONFIG.scriptUrl;
+    const TITLE = WEDDING_CONFIG.coupleTitle, DATE = WEDDING_CONFIG.weddingDate;
+    document.title = TITLE;
+    const mainH1 = document.querySelector('h1'); if (mainH1) mainH1.textContent = TITLE;
+    const noteBtnEl = document.getElementById('leaveNoteBtn'); if (noteBtnEl) noteBtnEl.textContent = '💌 Leave a Note for ' + TITLE.replace(/'s Wedding$/i, '');
+    const noteModalH3 = document.getElementById('noteModalTitle'); if (noteModalH3) noteModalH3.textContent = '💌 A Note for ' + TITLE.replace(/'s Wedding$/i, '');
+
+    let pendingReview = null, deferredPrompt = null;
+    let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
+    let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
+
+    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isApple) {
+      document.getElementById('saveBothBtn').style.display = 'none';
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) { refreshing = true; window.location.reload(); }
+      });
+    }
+
+    const installBtn = document.getElementById('installBtn');
+    if (!isStandalone) installBtn.style.display = 'block';
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) installBtn.style.display = 'block';
+    });
+
+    let installHandled = false;
+    function onAppInstalled() {
+      if (installHandled) return;
+      installHandled = true;
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+      document.body.textContent = '';
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'padding:44px 20px;max-width:420px;margin:auto;text-align:center;';
+      const h = document.createElement('h1');
+      h.textContent = '✅ App Installed!';
+      const p = document.createElement('p');
+      p.style.cssText = 'font-size:1.05rem;line-height:1.5;color:#333;margin-top:12px;';
+      p.innerHTML = 'Close this browser tab and tap the black &amp; gold <b>J &amp; S</b> icon on your Home Screen to open your offline camera app.';
+      wrap.appendChild(h);
+      wrap.appendChild(p);
+      document.body.appendChild(wrap);
+    }
+    window.addEventListener('appinstalled', onAppInstalled);
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') onAppInstalled();
+        deferredPrompt = null;
+      } else {
+        if (!isApple) {
+          const card = document.querySelector('#iosModal .modal-card');
+          card.textContent = '';
+          const h = document.createElement('h3'); h.textContent = 'Install J&S Wedding Camera';
+          const p = document.createElement('p'); p.textContent = 'Save this app to your phone so it works offline all night:';
+          const s1 = document.createElement('div'); s1.className = 'step-row'; s1.innerHTML = '1. Tap the ⋮ menu icon in the top-right of Chrome.';
+          const s2 = document.createElement('div'); s2.className = 'step-row'; s2.innerHTML = '2. Tap Install app or Add to Home screen.';
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.cssText = 'margin-top:10px;margin-bottom:0;'; b.textContent = 'Got It';
+          b.onclick = () => { document.getElementById('iosModal').style.display = 'none'; };
+          card.appendChild(h); card.appendChild(p); card.appendChild(s1); card.appendChild(s2); card.appendChild(b);
+        }
+        document.getElementById('iosModal').style.display = 'flex';
+      }
+    }
+
+    const nameEl = document.getElementById('guestName');
+    function showSavedNameBadge(n) {
+      document.getElementById('nameWrap').style.display = 'none';
+      const badge = document.getElementById('savedNameBadge');
+      badge.textContent = '👤 Snapping as ' + n + ' ✎';
+      badge.style.display = 'inline-block';
+    }
+    function saveGuestName() {
+      const val = nameEl.value.trim();
+      if (!val) { nameEl.focus(); return; }
+      try { localStorage.setItem('wGuest', val); } catch (e) {}
+      showSavedNameBadge(val);
+    }
+    function editGuestName() {
+      document.getElementById('savedNameBadge').style.display = 'none';
+      document.getElementById('nameWrap').style.display = 'flex';
+      nameEl.focus();
+    }
+    try {
+      const savedGuest = (localStorage.getItem('wGuest') || '').trim();
+      if (savedGuest) { nameEl.value = savedGuest; showSavedNameBadge(savedGuest); }
+    } catch (e) {}
+
+    function toBlobUrl(dataUrl, fileName) {
+      const f = buildFileObj(dataUrl, fileName);
+      return URL.createObjectURL(f);
+    }
+
+    function openVault() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open('JSWeddingVault', 2);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: 'id' });
+        };
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function saveToVault(item) {
+      try {
+        const db = await openVault();
+        db.transaction('photos', 'readwrite').objectStore('photos').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName, mimeType: item.mimeType, isCam: item.isCam });
+      } catch (e) {}
+    }
+
+    async function removeFromVault(id) {
+      try {
+        const db = await openVault();
+        db.transaction('photos', 'readwrite').objectStore('photos').delete(id);
+      } catch (e) {}
+    }
+
+    async function saveToHistory(item) {
+      if (isApple) return;
+      try {
+        const db = await openVault();
+        db.transaction('history', 'readwrite').objectStore('history').put({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
+        if (!mySnaps.some(s => s.id === item.id)) mySnaps.unshift({ id: item.id, dataUrl: item.dataUrl, fName: item.fName });
+        updateSnapsButton();
+      } catch (e) {}
+    }
+
+    function updateSnapsButton() {
+      const btn = document.getElementById('mySnapsBtn');
+      if (!isApple && mySnaps.length > 0) {
+        btn.style.display = 'block';
+        btn.textContent = '📂 My Snaps (' + mySnaps.length + ')';
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+
+    async function loadVaultOnBoot() {
+      try {
+        const db = await openVault();
+        const tx = db.transaction(['photos', 'history'], 'readonly');
+        const reqPhotos = tx.objectStore('photos').getAll();
+        const reqHist = tx.objectStore('history').getAll();
+        reqHist.onsuccess = () => {
+          mySnaps = (reqHist.result || []).reverse();
+          updateSnapsButton();
+        };
+        reqPhotos.onsuccess = () => {
+          const saved = reqPhotos.result || [];
+          if (!saved.length) return;
+          saved.forEach(s => {
+            failed.push({ id: s.id, dataUrl: s.dataUrl, fName: s.fName, mimeType: s.mimeType, isCam: s.isCam, fileObj: buildFileObj(s.dataUrl, s.fName) });
+            totalQueued++; totalDone++;
+          });
+          refreshStatus();
+          if (navigator.onLine !== false) retryFailed();
+        };
+      } catch (e) {}
+    }
+    loadVaultOnBoot();
+
+    function openMySnaps() {
+      if (isApple) return;
+      selectedSnapIds.clear();
+      document.getElementById('snapsControls').style.display = 'block';
+      document.getElementById('snapsSub').textContent = 'Tap photos to mark them, then save to your phone:';
+      renderSnapsGrid();
+      document.getElementById('snapsModal').style.display = 'flex';
+    }
+        function renderSnapsGrid() {
+      const grid = document.getElementById('snapGrid');
+      const saveBtn = document.getElementById('saveMarkedBtn');
+      grid.textContent = '';
+      mySnaps.forEach(s => {
+        const div = document.createElement('div');
+        const isSel = selectedSnapIds.has(s.id);
+        div.className = 'snap-item' + (isSel ? ' selected' : '');
+        div.onclick = () => {
+          if (selectedSnapIds.has(s.id)) selectedSnapIds.delete(s.id);
+          else selectedSnapIds.add(s.id);
+          renderSnapsGrid();
+        };
+        const img = document.createElement('img');
+        img.src = toBlobUrl(s.dataUrl, s.fName);
+        const badge = document.createElement('div');
+        badge.className = 'snap-badge';
+        badge.textContent = isSel ? '✓' : '';
+        div.appendChild(img);
+        div.appendChild(badge);
+        grid.appendChild(div);
+      });
+      saveBtn.textContent = '📲 Save Selected (' + selectedSnapIds.size + ') to Phone';
+      saveBtn.style.opacity = selectedSnapIds.size > 0 ? '1' : '0.5';
+    }
+
+    function toggleSelectAllSnaps() {
+      if (selectedSnapIds.size === mySnaps.length) selectedSnapIds.clear();
+      else mySnaps.forEach(s => selectedSnapIds.add(s.id));
+      renderSnapsGrid();
+    }
+
+    async function saveMarkedSnaps() {
+      if (selectedSnapIds.size === 0 || isApple) return;
+      const savedIds = Array.from(selectedSnapIds);
+      const chosen = mySnaps.filter(s => selectedSnapIds.has(s.id)).map(s => ({ dataUrl: s.dataUrl, fName: s.fName, fileObj: buildFileObj(s.dataUrl, s.fName) }));
+      await saveFilesToDevice(chosen);
+      try {
+        const db = await openVault();
+        const tx = db.transaction('history', 'readwrite');
+        savedIds.forEach(id => tx.objectStore('history').delete(id));
+      } catch (e) {}
+      mySnaps = mySnaps.filter(s => !selectedSnapIds.has(s.id));
+      selectedSnapIds.clear();
+      updateSnapsButton();
+      if (mySnaps.length === 0) document.getElementById('snapsModal').style.display = 'none';
+      else renderSnapsGrid();
+    }
+
+    async function clearHistoryVault() {
+      if (!confirm('Clear saved snap previews from this phone? (Photos already uploaded to Google Drive stay safe!)')) return;
+      try {
+        const db = await openVault();
+        db.transaction('history', 'readwrite').objectStore('history').clear();
+      } catch (e) {}
+      mySnaps = [];
+      selectedSnapIds.clear();
+      updateSnapsButton();
+      document.getElementById('snapsModal').style.display = 'none';
+    }
+
+    window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
+    setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
+
+    const MISSIONS = [
+      '🥂 Cheers with the person sitting next to you!',
+      '💃 Capture the best dance move on the floor!',
+      '😂 Catch someone mid-laugh!',
+      '👗 Show off your wedding outfit!',
+      '💍 Snap a photo with the Bride or Groom!',
+      '👴👵 Get a sweet photo with the grandparents!',
+      '🍹 Show us what you are drinking right now!',
+      '🤝 Take a selfie with someone you just met tonight!',
+      '🕶️ Strike your best party pose!',
+      '🎂 Capture the wedding cake or dessert table!',
+      '🎤 Snap a photo during the speeches!',
+      '👨‍👩‍👧‍👦 Get the whole table together in one shot!',
+      '👞 Show off your dancing shoes!',
+      '❤️ Recreate a romantic movie pose!',
+      '🥳 Catch the wildest table at the reception!',
+      '📸 Take a group selfie using the Polaroid frame!',
+      '🌸 Capture your favourite floral arrangement or table decor!',
+      '🥂 Snap a photo of someone giving a toast!',
+      '👶 Get a cute photo of the youngest guest at the wedding!',
+      '🕺 Catch a mid-air jump or epic spin on the dance floor!',
+      '🎶 Snap a selfie with the DJ or band in the background!',
+      '🍽️ Show off your meal before digging in!',
+      '😘 Capture a couple sharing a kiss or slow dance!',
+      '🎩 Take a classy portrait with your tablemates!',
+      '🌙 Snap a late-night party selfie before heading home!'
+    ];
+    let doneMissions = [];
+    try { doneMissions = JSON.parse(localStorage.getItem('wDoneMissions') || '[]'); } catch (e) {}
+    let activeMissionIdx = -1;
+    let missionInProgress = false;
+
+    function pickNextMission() {
+      const remaining = MISSIONS.map((m, idx) => idx).filter(idx => !doneMissions.includes(idx));
+      const box = document.getElementById('missionBox');
+      const txtEl = document.getElementById('missionText');
+      const btnEl = document.getElementById('missionBtn');
+      const progEl = document.getElementById('missionProg');
+      if (!box || !txtEl || !btnEl) return;
+      if (progEl) progEl.textContent = doneMissions.length + '/' + MISSIONS.length;
+      if (remaining.length === 0) {
+        activeMissionIdx = -1;
+        txtEl.textContent = '🎉 All ' + MISSIONS.length + ' Photo Missions Completed! You are a legend!';
+        btnEl.style.display = 'none';
+        return;
+      }
+      activeMissionIdx = remaining.at(Math.floor(Math.random() * remaining.length));
+      txtEl.textContent = MISSIONS.at(activeMissionIdx);
+      btnEl.style.display = 'inline-block';
+    }
+    function takePolaroidNow() {
+      missionInProgress = false;
+      document.getElementById('camIn').click();
+    }
+
+    function startMissionSnap() {
+      missionInProgress = true;
+      document.getElementById('camIn').click();
+    }
+
+    function openMissionList() {
+      const listEl = document.getElementById('missionListItems');
+      listEl.textContent = '';
+      MISSIONS.forEach((m, idx) => {
+        const isDone = doneMissions.includes(idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn ' + (isDone ? 'btn-sec' : '');
+        btn.style.cssText = 'text-align:left;font-size:0.86rem;padding:10px 12px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (isDone ? 'opacity:0.6;background:#f4f4f4;border-color:#ccc;color:#555;' : '');
+        const spanTxt = document.createElement('span');
+        spanTxt.textContent = m;
+        const badge = document.createElement('span');
+        badge.style.cssText = 'flex-shrink:0;font-weight:800;font-size:0.78rem;';
+        badge.textContent = isDone ? '✅ Done' : '📸 Snap';
+        btn.appendChild(spanTxt);
+        btn.appendChild(badge);
+        if (!isDone) btn.onclick = () => selectMissionFromList(idx);
+        listEl.appendChild(btn);
+      });
+      document.getElementById('missionListModal').style.display = 'flex';
+    }
+
+    function selectMissionFromList(idx) {
+      document.getElementById('missionListModal').style.display = 'none';
+      activeMissionIdx = idx;
+      const txtEl = document.getElementById('missionText');
+      if (txtEl) txtEl.textContent = MISSIONS.at(idx);
+      startMissionSnap();
+    }
+
+    let guestSnapCount = 0;
+    try { guestSnapCount = parseInt(localStorage.getItem('wSnapCount') || '0', 10) || 0; } catch (e) {}
+    function bumpSnapCounter() {
+      guestSnapCount++;
+      try { localStorage.setItem('wSnapCount', String(guestSnapCount)); } catch (e) {}
+      const badge = document.getElementById('snapBadge');
+      if (badge) {
+        badge.style.display = 'inline-block';
+        badge.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!';
+      }
+    }
+    pickNextMission();
+    if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
+
+    async function updatePolaroidNote() {
+      if (!pendingReview || !pendingReview.rawFile) return;
+      const noteVal = document.getElementById('polaroidNote').value;
+      const dataUrl = await drawPolaroid(pendingReview.rawFile, noteVal, pendingReview.missionText || '');
+      pendingReview.dataUrl = dataUrl;
+      pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
+      document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
+    }
+
+    function openNoteModal() {
+      document.getElementById('noteSender').value = nameEl.value.trim();
+      document.getElementById('noteText').value = '';
+      document.getElementById('noteModal').style.display = 'flex';
+    }
+
+    function submitWeddingNote() {
+      const msg = document.getElementById('noteText').value.trim();
+      if (!msg) { document.getElementById('noteText').focus(); return; }
+      const sender = document.getElementById('noteSender').value.trim() || nameEl.value.trim() || 'A Wedding Guest';
+      document.getElementById('noteModal').style.display = 'none';
+
+      const dataUrl = drawNoteCard(msg, sender);
+      const safeSender = sender.replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const fName = safeSender + '_note_' + Date.now() + '.jpg';
+      const item = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: false, fileObj: buildFileObj(dataUrl, fName) };
+
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      totalQueued++;
+      saveToVault(item);
+      queue.push(item);
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    async function previewCaptured(files) {
+      if (!files.length) return;
+      const file = files.item(0);
+      const st = document.getElementById('status');
+      st.className = '';
+      st.textContent = '✨ Preparing Polaroid...';
+
+      const noteBox = document.getElementById('polaroidNote');
+      noteBox.value = '';
+
+      const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
+      const dataUrl = await drawPolaroid(file, '', activeMissionText);
+      const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const fName = guest + '_polaroid_' + Date.now() + '.jpg';
+
+      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, missionText: activeMissionText, fileObj: buildFileObj(dataUrl, fName) };
+      missionInProgress = false;
+      st.textContent = '';
+      document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
+      document.getElementById('reviewBox').style.display = 'block';
+      document.getElementById('mainBtns').style.display = 'none';
+    }
+    function confirmReview(alsoSaveToPhone) {
+      if (!pendingReview) return;
+      const item = pendingReview;
+      delete item.rawFile;
+      pendingReview = null;
+      document.getElementById('reviewBox').style.display = 'none';
+      document.getElementById('mainBtns').style.display = 'block';
+
+      if (item.isMission && activeMissionIdx !== -1 && !doneMissions.includes(activeMissionIdx)) {
+        doneMissions.push(activeMissionIdx);
+        try { localStorage.setItem('wDoneMissions', JSON.stringify(doneMissions)); } catch (e) {}
+        pickNextMission();
+      }
+
+      if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
+
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      totalQueued++;
+      saveToVault(item);
+      if (!alsoSaveToPhone && !isApple) saveToHistory(item);
+      queue.push(item);
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function retakeReview() {
+      const wasMission = pendingReview ? pendingReview.isMission : false;
+      pendingReview = null;
+      document.getElementById('reviewBox').style.display = 'none';
+      document.getElementById('mainBtns').style.display = 'block';
+      refreshStatus();
+      missionInProgress = wasMission;
+      document.getElementById('camIn').click();
+    }
+
+    function enqueueGallery(files) {
+      if (!files.length) return;
+      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+      Array.from(files).forEach((file, idx) => {
+        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '_' + idx;
+        queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, seq: ++totalQueued + '_' + idx });
+      });
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function retryFailed() {
+      if (!failed.length) return;
+      const retryItems = failed.splice(0, failed.length);
+      totalDone = Math.max(0, totalDone - retryItems.length);
+      retryItems.forEach(it => queue.push(it));
+      document.getElementById('retryBtn').style.display = 'none';
+      refreshStatus();
+      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+    }
+
+    function refreshStatus() {
+      const st = document.getElementById('status');
+      const offArea = document.getElementById('offlineArea');
+      const offList = document.getElementById('offlineList');
+      const saveBtn = document.getElementById('saveAllBtn');
+      const failedCam = failed.filter(it => it.isCam && it.fileObj);
+
+      if (!isApple && failedCam.length > 0) {
+        offArea.style.display = 'block';
+        saveBtn.style.display = 'block';
+        saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
+        offList.textContent = '';
+        failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
+      } else {
+        offArea.style.display = 'none';
+        saveBtn.style.display = 'none';
+      }
+
+      if (activeWorkers > 0 || queue.length > 0) {
+        st.className = '';
+        st.innerHTML = '⚡ Uploading <b>' + totalDone + ' of ' + totalQueued + '</b> to Wedding Album...';
+      } else if (failed.length > 0) {
+        st.className = 'warn-box';
+        st.innerHTML = '📵 No connection — <b>' + failed.length + '</b> photo(s) saved safely in app & will auto-upload when signal returns!';
+        document.getElementById('retryBtn').style.display = 'block';
+      } else if (totalQueued > 0) {
+        st.className = '';
+        st.innerHTML = '✅ All <b>' + totalOk + '</b> file(s) saved to Wedding Album! Thank you!';
+      }
+    }
+
+    function buildFileObj(dataUrl, fileName) {
+      const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
+      for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
+      return new File([u8], fileName, { type: mime });
+    }
+
+    async function saveFilesToDevice(items) {
+      if (isApple) return;
+      items.forEach(it => {
+        const a = document.createElement('a');
+        a.href = toBlobUrl(it.dataUrl, it.fName);
+        a.download = it.fName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    }
+
+    async function saveOfflineBatch() {
+      const failedCam = failed.filter(it => it.isCam && it.fileObj);
+      if (!failedCam.length || isApple) return;
+      await saveFilesToDevice(failedCam);
+    }
+
+    async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    }
+    async function spawnWorker() {
+      activeWorkers++;
+      try {
+        while (queue.length > 0) {
+          const it = queue.shift();
+          const f = it.file;
+          const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
+          const fName = it.fName || (guest + '_' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
+          it.fName = fName;
+
+          if (!it.dataUrl && f) {
+            it.dataUrl = await readB64(f);
+            await saveToVault(it);
+          }
+
+          let sent = false;
+          for (let t = 1; t <= 2; t++) {
+            if (t > 1) await new Promise(r => setTimeout(r, 1500));
+            try {
+              const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
+              if (res && res.success) { sent = true; totalOk++; bumpSnapCounter(); popConfetti(); await removeFromVault(it.id); break; }
+            } catch (e) {}
+          }
+          if (!sent) failed.push(it);
+          totalDone++;
+          refreshStatus();
+        }
+      } finally {
+        activeWorkers--;
+        refreshStatus();
+      }
+    }
+
+    function drawPolaroid(file, note, missionTxt) {
+      return new Promise(res => {
+        const rd = new FileReader();
+        rd.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
+            const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
+            const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+            const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
+
+            const cleanNote = (note || '').trim();
+            const b = Math.round(m * 0.055), bot = Math.round(m * (cleanNote ? 0.27 : 0.22));
+            c.width = w + b * 2; c.height = h + b + bot;
+            ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height);
+
+            ctx.save();
+            ctx.filter = 'contrast(1.06) saturate(1.12)';
+            ctx.drawImage(img, b, b, w, h);
+            ctx.restore();
+
+            if (cleanNote) {
+              txt('"' + cleanNote + '"', c.width / 2, h + b + bot * 0.34, 'italic 700 ' + Math.round(bot * 0.20) + 'px Georgia, serif', '#111');
+              txt(TITLE, c.width / 2, h + b + bot * 0.62, 'italic 600 ' + Math.round(bot * 0.18) + 'px Georgia, serif', '#2c3e50');
+              txt(STAMP_LINE, c.width / 2, h + b + bot * 0.85, '600 ' + Math.round(bot * 0.13) + 'px sans-serif', '#666');
+            } else {
+              txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
+              txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
+            }
+
+            if (missionTxt) {
+              ctx.save();
+              ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+              const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
+              const fontSize = Math.max(16, Math.round(m * 0.025));
+              ctx.font = '700 ' + fontSize + 'px sans-serif';
+              const label = '🎯 ' + cleanM;
+              const bh = Math.round(fontSize * 1.95), r = bh / 2;
+              const tw = Math.min(c.width * 0.88, ctx.measureText(label).width + bh * 1.2);
+              const bx = (c.width - tw) / 2, by = Math.round(b + m * 0.032);
+              ctx.beginPath();
+              ctx.arc(bx + r, by + r, r, Math.PI * 0.5, Math.PI * 1.5);
+              ctx.arc(bx + tw - r, by + r, r, Math.PI * 1.5, Math.PI * 0.5);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(17, 17, 17, 0.82)'; ctx.fill();
+              ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.1)); ctx.stroke();
+              ctx.fillStyle = '#f5d76e'; ctx.textAlign = 'center';
+              ctx.fillText(label, c.width / 2, by + bh * 0.67, tw - bh * 0.8);
+              ctx.restore();
+            }
+
+            res(c.toDataURL('image/jpeg', 0.98));
+          };
+          img.onerror = () => res(e.target.result); img.src = e.target.result;
+        };
+        rd.readAsDataURL(file);
+      });
+    }
+    function drawNoteCard(msg, sender) {
+      const c = document.createElement('canvas'), ctx = c.getContext('2d');
+      const W = 1080, H = 1080;
+      c.width = W; c.height = H;
+      ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14; ctx.strokeRect(42, 42, W - 84, H - 84);
+      ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 3; ctx.strokeRect(64, 64, W - 128, H - 128);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9a7b1c'; ctx.font = '700 26px sans-serif';
+      ctx.fillText('💌 A NOTE FOR THE NEWLYWEDS 💌', W / 2, 148);
+      ctx.fillStyle = '#111'; ctx.font = 'italic 700 54px Georgia, serif';
+      ctx.fillText(TITLE, W / 2, 222);
+
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(280, 260); ctx.lineTo(800, 260); ctx.stroke();
+
+      ctx.fillStyle = '#222'; ctx.font = 'italic 38px Georgia, serif';
+      const words = msg.trim().split(/\s+/), lines = [];
+      let line = '';
+      words.forEach(w => {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = w; }
+        else line = test;
+      });
+      if (line) lines.push(line);
+      const lineH = 56, blockH = lines.length * lineH;
+      let startY = Math.max(350, (H - blockH) / 2 + 20);
+      lines.slice(0, 8).forEach((ln, idx) => ctx.fillText(ln, W / 2, startY + idx * lineH));
+
+      const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+      ctx.fillStyle = '#2c3e50'; ctx.font = '700 32px Georgia, serif';
+      ctx.fillText('— ' + (sender || 'A Wedding Guest'), W / 2, H - 175);
+      ctx.fillStyle = '#666'; ctx.font = '600 24px sans-serif';
+      ctx.fillText(DATE.toUpperCase() + ' • ' + TIME, W / 2, H - 125);
+      return c.toDataURL('image/jpeg', 0.96);
+    }
+
+    function popConfetti() {
+      const cols = ['#d4af37', '#f1c40f', '#ffffff', '#e74c3c', '#27ae60'];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement('div');
+        p.style.cssText = 'position:fixed;top:-12px;left:' + (Math.random() * 100) + 'vw;width:8px;height:8px;background:' + cols.at(i % cols.length) + ';border-radius:2px;z-index:9999;pointer-events:none;transition:transform 1.4s ease-out,opacity 1.4s ease-out;';
+        document.body.appendChild(p);
+        requestAnimationFrame(() => {
+          p.style.transform = 'translate(' + ((Math.random() - 0.5) * 140) + 'px,' + (window.innerHeight + 30) + 'px) rotate(' + (Math.random() * 540) + 'deg)';
+          p.style.opacity = '0';
+        });
+        setTimeout(() => p.remove(), 1500);
+      }
+    }
+
+    function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
   </script>
 </body>
 </html>
