@@ -553,8 +553,9 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
     if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
 
         let selectedProp = '';
-    let heartPos = { x: 0.5, y: 0.44, s: 0.56 };
+    let heartPos = { ox: 0, oy: 0, s: 0.56 };
     let heartDragging = false;
+    let dragStart = { x: 0, y: 0, ox: 0, oy: 0 };
 
     function updateHeartSize(val) {
       heartPos.s = parseFloat(val);
@@ -564,19 +565,24 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
     (function bindHeartDrag() {
       const imgEl = document.getElementById('reviewImg');
       if (!imgEl) return;
-      const moveHeart = (clientX, clientY) => {
+      const startDrag = (clientX, clientY) => {
         if (curO !== 'heart' || !pendingReview) return;
+        heartDragging = true;
+        dragStart = { x: clientX, y: clientY, ox: heartPos.ox, oy: heartPos.oy };
+      };
+      const onDrag = (clientX, clientY) => {
+        if (!heartDragging || curO !== 'heart' || !pendingReview) return;
         const rect = imgEl.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        heartPos.x = Math.max(0.1, Math.min(0.9, (clientX - rect.left) / rect.width));
-        heartPos.y = Math.max(0.1, Math.min(0.85, (clientY - rect.top) / rect.height));
+        heartPos.ox = Math.max(-0.45, Math.min(0.45, dragStart.ox + (clientX - dragStart.x) / rect.width));
+        heartPos.oy = Math.max(-0.45, Math.min(0.45, dragStart.oy + (clientY - dragStart.y) / rect.height));
         refreshPreviewCanvas();
       };
-      imgEl.addEventListener('touchstart', e => { if (curO === 'heart') { heartDragging = true; e.preventDefault(); moveHeart(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
-      imgEl.addEventListener('touchmove', e => { if (heartDragging && curO === 'heart') { e.preventDefault(); moveHeart(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
+      imgEl.addEventListener('touchstart', e => { if (curO === 'heart') { e.preventDefault(); startDrag(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
+      imgEl.addEventListener('touchmove', e => { if (heartDragging && curO === 'heart') { e.preventDefault(); onDrag(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
       imgEl.addEventListener('touchend', () => { heartDragging = false; });
-      imgEl.addEventListener('mousedown', e => { if (curO === 'heart') { heartDragging = true; moveHeart(e.clientX, e.clientY); } });
-      window.addEventListener('mousemove', e => { if (heartDragging && curO === 'heart') moveHeart(e.clientX, e.clientY); });
+      imgEl.addEventListener('mousedown', e => { if (curO === 'heart') { e.preventDefault(); startDrag(e.clientX, e.clientY); } });
+      window.addEventListener('mousemove', e => { if (heartDragging && curO === 'heart') onDrag(e.clientX, e.clientY); });
       window.addEventListener('mouseup', () => { heartDragging = false; });
     })();
 
@@ -642,7 +648,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
       st.textContent = '✨ Preparing preview...';
 
       selectedProp = '';
-      heartPos = { x: 0.5, y: 0.44, s: 0.56 };
+           heartPos = { ox: 0, oy: 0, s: 0.56 };
       const slider = document.getElementById('heartSizeSlider');
       if (slider) slider.value = '0.56';
       document.getElementById('heartControls').style.display = (ovl === 'heart') ? 'block' : 'none';
@@ -862,11 +868,13 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
               ctx.fillText('REC  20.02.2027  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
               txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
-              } else if (ovl === 'heart') {
-              c.width = w; c.height = h; putImg(0, 0, w, h);
-              const hc = heartCfg || { x: 0.5, y: 0.44, s: 0.56 };
+                          } else if (ovl === 'heart') {
+              c.width = w; c.height = h;
+              const hc = heartCfg || { ox: 0, oy: 0, s: 0.56 };
+              ctx.fillStyle = '#ffe0e8'; ctx.fillRect(0, 0, w, h);
+              putImg(Math.round(w * (hc.ox || 0)), Math.round(h * (hc.oy || 0)), w, h);
               ctx.save(); ctx.beginPath();
-              const cx = w * hc.x, cy = h * hc.y, s = m * hc.s;
+              const cx = w * 0.5, cy = h * 0.44, s = m * hc.s;
               ctx.moveTo(cx, cy + s * 0.85);
               ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
               ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
@@ -876,6 +884,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               ctx.restore();
               txt('♥ ' + TITLE + ' ♥', w / 2, h - Math.round(m * 0.068), 'italic 700 ' + Math.round(m * 0.038) + 'px Georgia, serif', '#8e244d');
               txt('♥ ' + STAMP_LINE + ' ♥', w / 2, h - Math.round(m * 0.03), '700 ' + Math.round(m * 0.025) + 'px sans-serif', '#8e244d');
+
  } else if (ovl === 'mugshot') {
               const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
               const charge = charges.at(Math.floor(Math.random() * charges.length));
