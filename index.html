@@ -143,13 +143,6 @@
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
         <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="display:none;margin-bottom:9px;">
-        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
-      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'👑 VIP')">👑 VIP</button>
-      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'🥂 CHEERS!')">🥂 Cheers</button>
-      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'💃 PARTY')">💃 Party</button>
-      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'❤️ LOVE')">❤️ Love</button>
-      <button type="button" class="pill prop-pill" onclick="toggleProp(this,'🔥 LIT')">🔥 Lit</button>
-    </div>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
     <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
@@ -753,7 +746,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
         refreshStatus();
       }
     }
-     function drawPhoto(file, flt, ovl, note, missionTxt, propTxt) {
+    function drawPhoto(file, flt, ovl, note, missionTxt, propTxt, heartCfg) {
       return new Promise(res => {
         const rd = new FileReader();
         rd.onload = e => {
@@ -796,10 +789,11 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
               ctx.fillText('REC  20.02.2027  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
               txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
-            } else if (ovl === 'heart') {
+              } else if (ovl === 'heart') {
               c.width = w; c.height = h; putImg(0, 0, w, h);
+              const hc = heartCfg || { x: 0.5, y: 0.44, s: 0.56 };
               ctx.save(); ctx.beginPath();
-              const cx = w / 2, cy = h * 0.44, s = m * 0.56;
+              const cx = w * hc.x, cy = h * hc.y, s = m * hc.s;
               ctx.moveTo(cx, cy + s * 0.85);
               ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
               ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
@@ -809,7 +803,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               ctx.restore();
               txt('♥ ' + TITLE + ' ♥', w / 2, h - Math.round(m * 0.068), 'italic 700 ' + Math.round(m * 0.038) + 'px Georgia, serif', '#8e244d');
               txt('♥ ' + STAMP_LINE + ' ♥', w / 2, h - Math.round(m * 0.03), '700 ' + Math.round(m * 0.025) + 'px sans-serif', '#8e244d');
-            } else if (ovl === 'mugshot') {
+ } else if (ovl === 'mugshot') {
               const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
               const charge = charges.at(Math.floor(Math.random() * charges.length));
               const bot = Math.round(m * 0.28); c.width = w; c.height = h + bot; putImg(0, 0, w, h);
