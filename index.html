@@ -119,7 +119,7 @@
   </div>
     <div id="noteModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3>💌 A Note for Jarod &amp; Sophie</h3>
+      <h3 id="noteModalTitle">💌 A Note for Jarod &amp; Sophie</h3>
       <p>Write a marriage tip, favorite memory, or funny prediction for our album:</p>
       <input type="text" id="noteSender" class="name-input" placeholder="Your Name" style="margin-bottom:8px;">
       <textarea id="noteText" rows="4" maxlength="240" placeholder="Write your message here..." style="width:100%;box-sizing:border-box;padding:10px;border:2px solid #dcdde1;border-radius:8px;font-family:inherit;font-size:0.95rem;margin-bottom:10px;resize:none;"></textarea>
@@ -165,7 +165,7 @@
     <button type="button" class="btn" id="camBtn" onclick="takeOriginalNow()">📸 Take a Photo Now</button>
     <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNormalFilterPicker()">🎨 Take with Filter</button>
     <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
-        <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNoteModal()">💌 Leave a Note for Jarod &amp; Sophie</button>
+          <button type="button" id="leaveNoteBtn" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNoteModal()">💌 Leave a Note for Jarod &amp; Sophie</button>
     <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
     <input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';">
   </div>
@@ -178,8 +178,19 @@
     <div style="text-align:center;"><span id="savedNameBadge" onclick="editGuestName()" style="display:none;background:#eae7e1;color:#2c3e50;font-size:0.8rem;font-weight:700;padding:4px 11px;border-radius:14px;margin-bottom:8px;cursor:pointer;"></span></div>
 <div id="bottomInstallSlot"></div>
   <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec';
-    const TITLE = "Jarod & Sophie's Wedding", DATE = "20th February 2027";
+    const WEDDING_CONFIG = {
+      coupleTitle: "Jarod & Sophie's Wedding",
+      weddingDate: "20th February 2027",
+      camDate: "20.02.2027",
+      scriptUrl: 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec'
+    };
+    const SCRIPT_URL = WEDDING_CONFIG.scriptUrl;
+    const TITLE = WEDDING_CONFIG.coupleTitle, DATE = WEDDING_CONFIG.weddingDate;
+        document.title = TITLE;
+    const mainH1 = document.querySelector('h1'); if (mainH1) mainH1.textContent = TITLE;
+    const noteBtnEl = document.getElementById('leaveNoteBtn'); if (noteBtnEl) noteBtnEl.textContent = '💌 Leave a Note for ' + TITLE.replace(/'s Wedding$/i, '');
+    const noteModalH3 = document.getElementById('noteModalTitle'); if (noteModalH3) noteModalH3.textContent = '💌 A Note for ' + TITLE.replace(/'s Wedding$/i, '');
+
     let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
     let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
     let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
@@ -189,6 +200,7 @@
     if (isApple) {
 document.getElementById('saveBothBtn').style.display = 'none';
 }
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
   let refreshing = false;
@@ -859,7 +871,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
               });
               ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(pad + Math.round(m * 0.03), pad + Math.round(m * 0.03), Math.round(m * 0.016), 0, Math.PI * 2); ctx.fill();
               ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
-              ctx.fillText('REC  20.02.2027  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
+             ctx.fillText('REC  ' + WEDDING_CONFIG.camDate + '  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
               txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
                           } else if (ovl === 'heart') {
               c.width = w; c.height = h;
