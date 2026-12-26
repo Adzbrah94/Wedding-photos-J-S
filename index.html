@@ -14,17 +14,15 @@
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 18px 14px 40px 14px; background: #faf9f6; color: #333; max-width: 480px; margin: auto; overflow-x: hidden; }
     h1 { font-family: Georgia, serif; font-size: 1.55rem; margin: 4px 0; color: #111; }
-    .sub { color: #666; margin: 0 0 12px; font-size: 0.9rem; }
-    .install-btn { display: none; width: 100%; box-sizing: border-box; background: #111; color: #d4af37; border: 2px solid #d4af37; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
+    .sub { color: #666; margin: 0 0 8px; font-size: 0.9rem; }
+    .offline-tip { background: #f2efe9; border: 1px solid #dfd9ce; color: #444; font-size: 0.8rem; line-height: 1.35; padding: 7px 10px; border-radius: 8px; margin-bottom: 11px; }
+    .install-btn { display: none; width: 100%; box-sizing: border-box; background: #111; color: #d4af37; border: 2px solid #d4af37; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 12px; margin-bottom: 0; }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
     .modal-card { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 18px 16px; text-align: left; max-height: 86vh; overflow-y: auto; }
     .modal-card h3 { margin: 0 0 8px; color: #111; font-size: 1.15rem; text-align: center; }
     .modal-card p { margin: 0 0 12px; color: #555; font-size: 0.9rem; text-align: center; }
     .step-row { background: #faf9f6; border: 1px solid #e5e2dc; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; color: #222; }
     .name-input { width: 100%; box-sizing: border-box; padding: 11px; border: 2px solid #dcdde1; border-radius: 8px; font-size: 0.95rem; margin-bottom: 11px; text-align: center; background: #fff; }
-    .filters { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 13px; }
-    .pill { padding: 7px 11px; border-radius: 18px; border: 1.5px solid #2c3e50; background: #fff; color: #2c3e50; font-size: 0.82rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-    .pill.active { background: #2c3e50; color: #fff; }
     .btn { display: block; background: #2c3e50; color: #fff; padding: 14px; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; border: none; width: 100%; box-sizing: border-box; margin-bottom: 9px; }
     .btn-sec { background: #fff; color: #2c3e50; border: 2px solid #2c3e50; }
     .btn-snaps { background: #faf9f6; color: #111; border: 1.5px solid #d4af37; display: none; }
@@ -47,16 +45,16 @@
     .snap-item.selected .snap-badge { background: #27ae60; }
     .snap-actions { display: flex; gap: 8px; margin-bottom: 8px; }
     .snap-actions .btn { margin-bottom: 0; padding: 11px 10px; font-size: 0.88rem; }
-        .mission-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fffdf5; border: 1.5px solid #d4af37; border-radius: 10px; padding: 8px 10px; margin-bottom: 11px; text-align: left; font-size: 0.84rem; font-weight: 600; color: #222; }
+    .mission-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fffdf5; border: 1.5px solid #d4af37; border-radius: 10px; padding: 8px 10px; margin-bottom: 11px; text-align: left; font-size: 0.84rem; font-weight: 600; color: #222; }
     .mission-next { flex-shrink: 0; background: #111; color: #d4af37; border: none; border-radius: 7px; padding: 6px 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
   <h1>Jarod & Sophie</h1>
   <p class="sub">20th February 2027 • Snap or upload photos straight to our album</p>
-  <button type="button" id="installBtn" class="install-btn" onclick="triggerInstall()">📲 Install Camera App (Works Offline)</button>
+  <div class="offline-tip">📶 <b>Works offline too!</b> If using in your web browser without installing, just leave this tab open so your photos upload automatically when signal returns.</div>
 
-    <div id="iosModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+  <div id="iosModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3>Install J&S Wedding Camera</h3>
       <p>Save this app to your Home Screen so it works offline all night:</p>
@@ -80,8 +78,7 @@
         <b>5.</b> Tap <b>Add</b> in the top-right corner:
         <img src="./step5.png" alt="Step 5" style="width:100%;border-radius:8px;margin-top:6px;display:block;">
       </div>
-         <button type="button" class="btn" style="margin-top:10px;margin-bottom:8px;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
-      <button type="button" class="btn btn-sec" style="margin-bottom:0;font-size:0.88rem;padding:10px;" onclick="declineIosInstall()">Stay in Browser (Install Later)</button>
+      <button type="button" class="btn" style="margin-top:10px;margin-bottom:0;" onclick="document.getElementById('iosModal').style.display='none'">Got It</button>
     </div>
   </div>
 
@@ -100,24 +97,8 @@
       <button type="button" class="btn" style="margin-top:8px;margin-bottom:0;" onclick="document.getElementById('snapsModal').style.display='none'">Close</button>
     </div>
   </div>
-    <div id="missionFilterModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
-    <div class="modal-card">
-      <h3 id="mfTitle">🎨 Pick a Filter for Your Mission</h3>
-      <p id="mfMissionLabel" style="font-weight:700;color:#111;background:#fffdf5;border:1.5px solid #d4af37;border-radius:8px;padding:8px;"></p>
-      <div class="filters" style="margin-bottom:12px;">
-        <button type="button" class="pill" onclick="pickMissionFilter('none','none')">✨ Original</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('contrast(1.06) saturate(1.12)','polaroid')">🤍 Polaroid</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('grayscale(1) contrast(1.2)','none')">🖤 B&W</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('contrast(1.1) saturate(1.2) sepia(0.15)','film')">🎞️ 35mm Film</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('contrast(1.08) saturate(1.15)','cam')">📹 Camcorder</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('brightness(1.04) saturate(1.15)','heart')">💕 Heart Glow</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('contrast(1.15) saturate(0.85)','mugshot')">🚔 Mugshot</button>
-        <button type="button" class="pill" onclick="pickMissionFilter('sepia(0.75) contrast(1.15)','wanted')">🤠 Wanted</button>
-      </div>
-      <button type="button" class="btn btn-del" onclick="document.getElementById('missionFilterModal').style.display='none'">Cancel</button>
-    </div>
-  </div>
-    <div id="noteModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+
+  <div id="noteModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3 id="noteModalTitle">💌 A Note for Jarod &amp; Sophie</h3>
       <p>Write a marriage tip, favorite memory, or funny prediction for our album:</p>
@@ -127,86 +108,50 @@
       <button type="button" class="btn btn-del" onclick="document.getElementById('noteModal').style.display='none'">Cancel</button>
     </div>
   </div>
-    <div id="missionListModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+
+  <div id="missionListModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
       <h3>🎯 All Wedding Photo Missions</h3>
-      <p>Tap any mission below to pick a filter and snap it:</p>
+      <p>Tap any mission below to snap it as a Polaroid:</p>
       <div id="missionListItems" style="max-height:310px;overflow-y:auto;margin-bottom:10px;padding-right:2px;"></div>
       <button type="button" class="btn btn-del" style="margin-bottom:0;" onclick="document.getElementById('missionListModal').style.display='none'">Close</button>
     </div>
   </div>
-   <div id="nameWrap" style="display:flex;gap:8px;margin-bottom:11px;">
+
+  <div id="nameWrap" style="display:flex;gap:8px;margin-bottom:11px;">
     <input type="text" id="guestName" class="name-input" placeholder="Your Name" style="margin-bottom:0;flex:1;" onkeydown="if(event.key==='Enter')saveGuestName()">
     <button type="button" class="btn" onclick="saveGuestName()" style="width:auto;margin-bottom:0;padding:11px 16px;">Save</button>
   </div>
-   <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
+  <div id="snapBadge" style="display:none;background:#111;color:#d4af37;font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:16px;margin-bottom:9px;"></div>
   <div id="missionBox" class="mission-box">
     <div style="flex:1;">
       <div style="font-size:0.72rem;font-weight:800;color:#9a7b1c;letter-spacing:0.4px;margin-bottom:2px;">🎯 PHOTO MISSION • <span id="missionProg">0/25</span> COMPLETED</div>
-      <span id="missionText">🥂 Cheers with the person sitting next to you!</span>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
-      <button type="button" id="missionBtn" class="mission-next" onclick="startMissionSnap()">📸 Snap This!</button>
-      <button type="button" class="mission-next" style="background:#fffdf5;color:#111;border:1px solid #d4af37;" onclick="openMissionList()">📋 All</button>
-    </div>
-  </div>
-  <div id="status"></div>
-  <div id="reviewBox">
-    <img id="reviewImg" alt="Photo Preview">
-        <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="display:none;margin-bottom:9px;">
-          <div id="heartControls" style="display:none;background:#fff5f8;border:1.5px solid #f4a4b8;border-radius:8px;padding:7px 10px;margin-bottom:9px;">
-      <div style="font-size:0.78rem;font-weight:700;color:#8e244d;">💕 Drag photo to center inside the heart</div>
-    </div>
-    <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
-    <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
-    <button type="button" class="btn btn-del" onclick="retakeReview()">🔄 Retake</button>
-  </div>
-  <div id="mainBtns">
-    <button type="button" class="btn" id="camBtn" onclick="takeOriginalNow()">📸 Take a Photo Now</button>
-    <button type="button" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNormalFilterPicker()">🎨 Take with Filter</button>
-    <label class="btn btn-sec" id="galBtn">🖼️ Choose from Camera Roll<input type="file" id="galIn" accept="image/*,video/*" multiple onchange="enqueueGallery(this.files); this.value='';"></label>
-          <button type="button" id="leaveNoteBtn" class="btn btn-sec" style="background:#fffdf5;border-color:#d4af37;color:#111;" onclick="openNoteModal()">💌 Leave a Note for Jarod &amp; Sophie</button>
-    <button type="button" id="mySnapsBtn" class="btn btn-snaps" onclick="openMySnaps()">📂 My Snaps (0)</button>
-    <input type="file" id="camIn" accept="image/*" capture="environment" onchange="previewCaptured(this.files); this.value='';">
-  </div>
-
-  <div id="offlineArea">
-    <button type="button" id="saveAllBtn" class="btn btn-save" onclick="saveOfflineBatch()">📲 Save Queued Photos to Phone</button>
-    <div id="offlineList"></div>
-  </div>
-  <button type="button" id="retryBtn" class="btn btn-retry" onclick="retryFailed()">🔄 Retry Upload Now</button>
-    <div style="text-align:center;"><span id="savedNameBadge" onclick="editGuestName()" style="display:none;background:#eae7e1;color:#2c3e50;font-size:0.8rem;font-weight:700;padding:4px 11px;border-radius:14px;margin-bottom:8px;cursor:pointer;"></span></div>
-<div id="bottomInstallSlot"></div>
-  <script>
-    const WEDDING_CONFIG = {
-      coupleTitle: "Jarod & Sophie's Wedding",
-      weddingDate: "20th February 2027",
-      camDate: "20.02.2027",
-      scriptUrl: 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec'
-    };
-    const SCRIPT_URL = WEDDING_CONFIG.scriptUrl;
-    const TITLE = WEDDING_CONFIG.coupleTitle, DATE = WEDDING_CONFIG.weddingDate;
-        document.title = TITLE;
-    const mainH1 = document.querySelector('h1'); if (mainH1) mainH1.textContent = TITLE;
-    const noteBtnEl = document.getElementById('leaveNoteBtn'); if (noteBtnEl) noteBtnEl.textContent = '💌 Leave a Note for ' + TITLE.replace(/'s Wedding$/i, '');
-    const noteModalH3 = document.getElementById('noteModalTitle'); if (noteModalH3) noteModalH3.textContent = '💌 A Note for ' + TITLE.replace(/'s Wedding$/i, '');
-
-    let curF = 'none', curO = 'none', pendingReview = null, deferredPrompt = null;
-    let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
-    let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
-
-    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isApple) {
+const WEDDING_CONFIG = {
+coupleTitle: "Jarod & Sophie's Wedding",
+weddingDate: "20th February 2027",
+camDate: "20.02.2027",
+scriptUrl: 'https://script.google.com/macros/s/AKfycbygs0qc9RDnsjllVM0c6ncViuX9AaUlTz0amANIspyC3iVDC12qDGrGQRtUziWuyGS5/exec'
+};
+const SCRIPT_URL = WEDDING_CONFIG.scriptUrl;
+const TITLE = WEDDING_CONFIG.coupleTitle, DATE = WEDDING_CONFIG.weddingDate;
+document.title = TITLE;
+const mainH1 = document.querySelector('h1'); if (mainH1) mainH1.textContent = TITLE;
+const noteBtnEl = document.getElementById('leaveNoteBtn'); if (noteBtnEl) noteBtnEl.textContent = '💌 Leave a Note for ' + TITLE.replace(/'s Wedding$/i, '');
+const noteModalH3 = document.getElementById('noteModalTitle'); if (noteModalH3) noteModalH3.textContent = '💌 A Note for ' + TITLE.replace(/'s Wedding$/i, '');
+let pendingReview = null, deferredPrompt = null;
+let queue = [], failed = [], mySnaps = [], selectedSnapIds = new Set();
+let activeWorkers = 0, totalQueued = 0, totalDone = 0, totalOk = 0;
+const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isApple) {
 document.getElementById('saveBothBtn').style.display = 'none';
 }
-
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!refreshing) { refreshing = true; window.location.reload(); }
-  });
+navigator.serviceWorker.register('./sw.js').catch(() => {});
+let refreshing = false;
+navigator.serviceWorker.addEventListener('controllerchange', () => {
+if (!refreshing) { refreshing = true; window.location.reload(); }
+});
 }
 const installBtn = document.getElementById('installBtn');
 if (!isStandalone) installBtn.style.display = 'block';
@@ -215,25 +160,25 @@ e.preventDefault();
 deferredPrompt = e;
 if (!isStandalone) installBtn.style.display = 'block';
 });
-    let installHandled = false;
-    function onAppInstalled() {
-      if (installHandled) return;
-      installHandled = true;
-      installBtn.style.display = 'none';
-      deferredPrompt = null;
-      document.body.textContent = '';
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'padding:44px 20px;max-width:420px;margin:auto;text-align:center;';
-      const h = document.createElement('h1');
-      h.textContent = '✅ App Installed!';
-      const p = document.createElement('p');
-      p.style.cssText = 'font-size:1.05rem;line-height:1.5;color:#333;margin-top:12px;';
-      p.innerHTML = 'Close this browser tab and tap the black &amp; gold <b>J &amp; S</b> icon on your Home Screen to open your offline camera app.';
-      wrap.appendChild(h);
-      wrap.appendChild(p);
-      document.body.appendChild(wrap);
-    }
-    window.addEventListener('appinstalled', onAppInstalled);
+let installHandled = false;
+function onAppInstalled() {
+if (installHandled) return;
+installHandled = true;
+installBtn.style.display = 'none';
+deferredPrompt = null;
+document.body.textContent = '';
+const wrap = document.createElement('div');
+wrap.style.cssText = 'padding:44px 20px;max-width:420px;margin:auto;text-align:center;';
+const h = document.createElement('h1');
+h.textContent = '✅ App Installed!';
+const p = document.createElement('p');
+p.style.cssText = 'font-size:1.05rem;line-height:1.5;color:#333;margin-top:12px;';
+p.innerHTML = 'Close this browser tab and tap the black & gold J & S icon on your Home Screen to open your offline camera app.';
+wrap.appendChild(h);
+wrap.appendChild(p);
+document.body.appendChild(wrap);
+}
+window.addEventListener('appinstalled', onAppInstalled);
 async function triggerInstall() {
 if (deferredPrompt) {
 deferredPrompt.prompt();
@@ -255,46 +200,28 @@ card.appendChild(h); card.appendChild(p); card.appendChild(s1); card.appendChild
 document.getElementById('iosModal').style.display = 'flex';
 }
 }
-        function moveInstallToBottom() {
-      const btn = document.getElementById('installBtn');
-      const slot = document.getElementById('bottomInstallSlot');
-      if (btn && slot) {
-        btn.style.marginTop = '12px';
-        btn.style.marginBottom = '0';
-        slot.appendChild(btn);
-      }
-    }
-    function declineIosInstall() {
-      document.getElementById('iosModal').style.display = 'none';
-      try { localStorage.setItem('wIosInstallDeclined', '1'); } catch (e) {}
-      moveInstallToBottom();
-    }
-    try {
-      if (isApple && !isStandalone && localStorage.getItem('wIosInstallDeclined') === '1') moveInstallToBottom();
-    } catch (e) {}
-
-    const nameEl = document.getElementById('guestName');
-    function showSavedNameBadge(n) {
-      document.getElementById('nameWrap').style.display = 'none';
-      const badge = document.getElementById('savedNameBadge');
-      badge.textContent = '👤 Snapping as ' + n + ' ✎';
-      badge.style.display = 'inline-block';
-    }
-    function saveGuestName() {
-      const val = nameEl.value.trim();
-      if (!val) { nameEl.focus(); return; }
-      try { localStorage.setItem('wGuest', val); } catch (e) {}
-      showSavedNameBadge(val);
-    }
-    function editGuestName() {
-      document.getElementById('savedNameBadge').style.display = 'none';
-      document.getElementById('nameWrap').style.display = 'flex';
-      nameEl.focus();
-    }
-    try {
-      const savedGuest = (localStorage.getItem('wGuest') || '').trim();
-      if (savedGuest) { nameEl.value = savedGuest; showSavedNameBadge(savedGuest); }
-    } catch (e) {}
+const nameEl = document.getElementById('guestName');
+function showSavedNameBadge(n) {
+document.getElementById('nameWrap').style.display = 'none';
+const badge = document.getElementById('savedNameBadge');
+badge.textContent = '👤 Snapping as ' + n + ' ✎';
+badge.style.display = 'inline-block';
+}
+function saveGuestName() {
+const val = nameEl.value.trim();
+if (!val) { nameEl.focus(); return; }
+try { localStorage.setItem('wGuest', val); } catch (e) {}
+showSavedNameBadge(val);
+}
+function editGuestName() {
+document.getElementById('savedNameBadge').style.display = 'none';
+document.getElementById('nameWrap').style.display = 'flex';
+nameEl.focus();
+}
+try {
+const savedGuest = (localStorage.getItem('wGuest') || '').trim();
+if (savedGuest) { nameEl.value = savedGuest; showSavedNameBadge(savedGuest); }
+} catch (e) {}
 function toBlobUrl(dataUrl, fileName) {
 const f = buildFileObj(dataUrl, fileName);
 return URL.createObjectURL(f);
@@ -431,627 +358,390 @@ document.getElementById('snapsModal').style.display = 'none';
 }
 window.addEventListener('online', () => { if (failed.length > 0) retryFailed(); });
 setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
-function pickFilter(btn) {
-document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
+const MISSIONS = [
+'🥂 Cheers with the person sitting next to you!',
+'💃 Capture the best dance move on the floor!',
+'😂 Catch someone mid-laugh!',
+'👗 Show off your wedding outfit!',
+'💍 Snap a photo with the Bride or Groom!',
+'👴👵 Get a sweet photo with the grandparents!',
+'🍹 Show us what you are drinking right now!',
+'🤝 Take a selfie with someone you just met tonight!',
+'🕶️ Strike your best party pose!',
+'🎂 Capture the wedding cake or dessert table!',
+'🎤 Snap a photo during the speeches!',
+'👨‍👩‍👧‍👦 Get the whole table together in one shot!',
+'👞 Show off your dancing shoes!',
+'❤️ Recreate a romantic movie pose!',
+'🥳 Catch the wildest table at the reception!',
+'📸 Take a group selfie using the Polaroid frame!',
+'🌸 Capture your favourite floral arrangement or table decor!',
+'🥂 Snap a photo of someone giving a toast!',
+'👶 Get a cute photo of the youngest guest at the wedding!',
+'🕺 Catch a mid-air jump or epic spin on the dance floor!',
+'🎶 Snap a selfie with the DJ or band in the background!',
+'🍽️ Show off your meal before digging in!',
+'😘 Capture a couple sharing a kiss or slow dance!',
+'🎩 Take a classy portrait with your tablemates!',
+'🌙 Snap a late-night party selfie before heading home!'
+];
+let doneMissions = [];
+try { doneMissions = JSON.parse(localStorage.getItem('wDoneMissions') || '[]'); } catch (e) {}
+let activeMissionIdx = -1;
+let missionInProgress = false;
+function pickNextMission() {
+const remaining = MISSIONS.map((m, idx) => idx).filter(idx => !doneMissions.includes(idx));
+const box = document.getElementById('missionBox');
+const txtEl = document.getElementById('missionText');
+const btnEl = document.getElementById('missionBtn');
+const progEl = document.getElementById('missionProg');
+if (!box || !txtEl || !btnEl) return;
+if (progEl) progEl.textContent = doneMissions.length + '/' + MISSIONS.length;
+if (remaining.length === 0) {
+activeMissionIdx = -1;
+txtEl.textContent = '🎉 All ' + MISSIONS.length + ' Photo Missions Completed! You are a legend!';
+btnEl.style.display = 'none';
+return;
 }
-    const MISSIONS = [
-      '🥂 Cheers with the person sitting next to you!',
-      '💃 Capture the best dance move on the floor!',
-      '😂 Catch someone mid-laugh!',
-      '👗 Show off your wedding outfit!',
-      '💍 Snap a photo with the Bride or Groom!',
-      '👴👵 Get a sweet photo with the grandparents!',
-      '🍹 Show us what you are drinking right now!',
-      '🤝 Take a selfie with someone you just met tonight!',
-      '🕶️ Strike your best Mugshot or Wanted pose!',
-      '🎂 Capture the wedding cake or dessert table!',
-      '🎤 Snap a photo during the speeches!',
-      '👨‍👩‍👧‍👦 Get the whole table together in one shot!',
-      '👞 Show off your dancing shoes!',
-      '❤️ Recreate a romantic movie pose!',
-      '🥳 Catch the wildest table at the reception!',
-      '📸 Take a group selfie using the Polaroid frame!',
-      '🌸 Capture your favourite floral arrangement or table decor!',
-      '🥂 Snap a photo of someone giving a toast!',
-      '👶 Get a cute photo of the youngest guest at the wedding!',
-      '🕺 Catch a mid-air jump or epic spin on the dance floor!',
-      '🎶 Snap a selfie with the DJ or band in the background!',
-      '🍽️ Show off your meal before digging in!',
-      '😘 Capture a couple sharing a kiss or slow dance!',
-      '🎩 Take a black-and-white portrait with the B&W filter!',
-      '🌙 Snap a late-night party selfie before heading home!'
-    ];
-    let doneMissions = [];
-    try { doneMissions = JSON.parse(localStorage.getItem('wDoneMissions') || '[]'); } catch (e) {}
-    let activeMissionIdx = -1;
-    let missionInProgress = false;
-
-    function pickNextMission() {
-      const remaining = MISSIONS.map((m, idx) => idx).filter(idx => !doneMissions.includes(idx));
-      const box = document.getElementById('missionBox');
-      const txtEl = document.getElementById('missionText');
-      const btnEl = document.getElementById('missionBtn');
-      const progEl = document.getElementById('missionProg');
-      if (!box || !txtEl || !btnEl) return;
-      if (progEl) progEl.textContent = doneMissions.length + '/' + MISSIONS.length;
-      if (remaining.length === 0) {
-        activeMissionIdx = -1;
-        txtEl.textContent = '🎉 All ' + MISSIONS.length + ' Photo Missions Completed! You are a legend!';
-        btnEl.style.display = 'none';
-        return;
-      }
-      activeMissionIdx = remaining.at(Math.floor(Math.random() * remaining.length));
-      txtEl.textContent = MISSIONS.at(activeMissionIdx);
-      btnEl.style.display = 'inline-block';
-    }
-
-    let pendingIsMission = false;
-
-    function takeOriginalNow() {
-      curF = 'none';
-      curO = 'none';
-      missionInProgress = false;
-      document.getElementById('camIn').click();
-    }
-
-    function openNormalFilterPicker() {
-      pendingIsMission = false;
-      document.getElementById('mfTitle').textContent = '🎨 Pick a Filter';
-      const lbl = document.getElementById('mfMissionLabel');
-      lbl.textContent = '';
-      lbl.style.display = 'none';
-      document.getElementById('missionFilterModal').style.display = 'flex';
-    }
-
-    function startMissionSnap() {
-      pendingIsMission = true;
-      document.getElementById('mfTitle').textContent = '🎨 Pick a Filter for Your Mission';
-      const lbl = document.getElementById('mfMissionLabel');
-      lbl.textContent = (activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
-      lbl.style.display = lbl.textContent ? 'block' : 'none';
-      document.getElementById('missionFilterModal').style.display = 'flex';
-    }
-        function openMissionList() {
-      const listEl = document.getElementById('missionListItems');
-      listEl.textContent = '';
-      MISSIONS.forEach((m, idx) => {
-        const isDone = doneMissions.includes(idx);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn ' + (isDone ? 'btn-sec' : '');
-        btn.style.cssText = 'text-align:left;font-size:0.86rem;padding:10px 12px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (isDone ? 'opacity:0.6;background:#f4f4f4;border-color:#ccc;color:#555;' : '');
-        const spanTxt = document.createElement('span');
-        spanTxt.textContent = m;
-        const badge = document.createElement('span');
-        badge.style.cssText = 'flex-shrink:0;font-weight:800;font-size:0.78rem;';
-        badge.textContent = isDone ? '✅ Done' : '📸 Snap';
-        btn.appendChild(spanTxt);
-        btn.appendChild(badge);
-        if (!isDone) btn.onclick = () => selectMissionFromList(idx);
-        listEl.appendChild(btn);
-      });
-      document.getElementById('missionListModal').style.display = 'flex';
-    }
-
-    function selectMissionFromList(idx) {
-      document.getElementById('missionListModal').style.display = 'none';
-      activeMissionIdx = idx;
-      const txtEl = document.getElementById('missionText');
-      if (txtEl) txtEl.textContent = MISSIONS.at(idx);
-      startMissionSnap();
-    }
-    function pickMissionFilter(f, o) {
-      document.getElementById('missionFilterModal').style.display = 'none';
-      curF = f;
-      curO = o;
-      missionInProgress = pendingIsMission;
-      document.getElementById('camIn').click();
-    }
-
-    let guestSnapCount = 0;
-    try { guestSnapCount = parseInt(localStorage.getItem('wSnapCount') || '0', 10) || 0; } catch (e) {}
-    function bumpSnapCounter() {
-      guestSnapCount++;
-      try { localStorage.setItem('wSnapCount', String(guestSnapCount)); } catch (e) {}
-      const badge = document.getElementById('snapBadge');
-      if (badge) {
-        badge.style.display = 'inline-block';
-        badge.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!';
-      }
-    }
-    pickNextMission();
-    if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
-
-        let selectedProp = '';
-    let heartPos = { ox: 0, oy: 0, s: 0.56 };
-    let heartDragging = false;
-    let dragStart = { x: 0, y: 0, ox: 0, oy: 0 };
-    
-    (function bindHeartDrag() {
-      const imgEl = document.getElementById('reviewImg');
-      if (!imgEl) return;
-      const startDrag = (clientX, clientY) => {
-        if (curO !== 'heart' || !pendingReview) return;
-        heartDragging = true;
-        dragStart = { x: clientX, y: clientY, ox: heartPos.ox, oy: heartPos.oy };
-      };
-      const onDrag = (clientX, clientY) => {
-        if (!heartDragging || curO !== 'heart' || !pendingReview) return;
-        const rect = imgEl.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        heartPos.ox = Math.max(-0.45, Math.min(0.45, dragStart.ox + (clientX - dragStart.x) / rect.width));
-        heartPos.oy = Math.max(-0.45, Math.min(0.45, dragStart.oy + (clientY - dragStart.y) / rect.height));
-        refreshPreviewCanvas();
-      };
-      imgEl.addEventListener('touchstart', e => { if (curO === 'heart') { e.preventDefault(); startDrag(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
-      imgEl.addEventListener('touchmove', e => { if (heartDragging && curO === 'heart') { e.preventDefault(); onDrag(e.touches.item(0).clientX, e.touches.item(0).clientY); } }, { passive: false });
-      imgEl.addEventListener('touchend', () => { heartDragging = false; });
-      imgEl.addEventListener('mousedown', e => { if (curO === 'heart') { e.preventDefault(); startDrag(e.clientX, e.clientY); } });
-      window.addEventListener('mousemove', e => { if (heartDragging && curO === 'heart') onDrag(e.clientX, e.clientY); });
-      window.addEventListener('mouseup', () => { heartDragging = false; });
-    })();
-
-    async function refreshPreviewCanvas() {
-      if (!pendingReview || !pendingReview.rawFile) return;
-      const ovl = curO !== 'none' ? curO : 'stamp';
-      const noteVal = (ovl === 'polaroid') ? document.getElementById('polaroidNote').value : '';
-      const dataUrl = await drawPhoto(pendingReview.rawFile, curF, ovl, noteVal, pendingReview.missionText || '', selectedProp, heartPos);
-      pendingReview.dataUrl = dataUrl;
-      pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
-      document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
-    }
-
-    function toggleProp(btn, propLabel) {
-      if (selectedProp === propLabel) {
-        selectedProp = '';
-        btn.classList.remove('active');
-      } else {
-        document.querySelectorAll('.prop-pill').forEach(p => p.classList.remove('active'));
-        selectedProp = propLabel;
-        btn.classList.add('active');
-      }
-      refreshPreviewCanvas();
-    }
-
-    async function updatePolaroidNote() {
-      await refreshPreviewCanvas();
-    }
-
-    function openNoteModal() {
-      document.getElementById('noteSender').value = nameEl.value.trim();
-      document.getElementById('noteText').value = '';
-      document.getElementById('noteModal').style.display = 'flex';
-    }
-
-    function submitWeddingNote() {
-      const msg = document.getElementById('noteText').value.trim();
-      if (!msg) { document.getElementById('noteText').focus(); return; }
-      const sender = document.getElementById('noteSender').value.trim() || nameEl.value.trim() || 'A Wedding Guest';
-      document.getElementById('noteModal').style.display = 'none';
-
-      const dataUrl = drawNoteCard(msg, sender);
-      const safeSender = sender.replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
-      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      const fName = safeSender + '_note_' + Date.now() + '.jpg';
-      const item = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: false, fileObj: buildFileObj(dataUrl, fName) };
-
-      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-      totalQueued++;
-      saveToVault(item);
-      queue.push(item);
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
-
-    async function previewCaptured(files) {
-      if (!files.length) return;
-      const file = files.item(0);
-      const ovl = curO !== 'none' ? curO : 'stamp';
-      const st = document.getElementById('status');
-      st.className = '';
-      st.textContent = '✨ Preparing preview...';
-
-      selectedProp = '';
-           heartPos = { ox: 0, oy: 0, s: 0.56 };
-
-      document.getElementById('heartControls').style.display = (ovl === 'heart') ? 'block' : 'none';
-
-      const noteBox = document.getElementById('polaroidNote');
-      noteBox.value = '';
-      noteBox.style.display = (ovl === 'polaroid') ? 'block' : 'none';
-
-      const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
-      const dataUrl = await drawPhoto(file, curF, ovl, '', activeMissionText, '', heartPos);
-      const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
-      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      const fName = guest + '_photo_' + Date.now() + '.jpg';
-
-      pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, missionText: activeMissionText, fileObj: buildFileObj(dataUrl, fName) };
-      missionInProgress = false;
-      st.textContent = '';
-      document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
-      document.getElementById('reviewBox').style.display = 'block';
-      document.getElementById('mainBtns').style.display = 'none';
-    }
-
-    function confirmReview(alsoSaveToPhone) {
-      if (!pendingReview) return;
-      const item = pendingReview;
-      delete item.rawFile;
-      pendingReview = null;
-      document.getElementById('reviewBox').style.display = 'none';
-      document.getElementById('mainBtns').style.display = 'block';
-
-      if (item.isMission && activeMissionIdx !== -1 && !doneMissions.includes(activeMissionIdx)) {
-        doneMissions.push(activeMissionIdx);
-        try { localStorage.setItem('wDoneMissions', JSON.stringify(doneMissions)); } catch (e) {}
-        pickNextMission();
-      }
-
-      if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
-
-      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-      totalQueued++;
-      saveToVault(item);
-      if (!alsoSaveToPhone && !isApple) saveToHistory(item);
-      queue.push(item);
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
-
-    function retakeReview() {
-      pendingReview = null;
-      document.getElementById('reviewBox').style.display = 'none';
-      document.getElementById('mainBtns').style.display = 'block';
-      refreshStatus();
-      document.getElementById('camIn').click();
-    }
-
-    function enqueueGallery(files) {
-      if (!files.length) return;
-      if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
-      Array.from(files).forEach((file, idx) => {
-        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '_' + idx;
-        queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, f: curF, o: curO, seq: ++totalQueued + '_' + idx });
-      });
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
-
-    function retryFailed() {
-      if (!failed.length) return;
-      const retryItems = failed.splice(0, failed.length);
-      totalDone = Math.max(0, totalDone - retryItems.length);
-      retryItems.forEach(it => queue.push(it));
-      document.getElementById('retryBtn').style.display = 'none';
-      refreshStatus();
-      while (activeWorkers < 3 && queue.length > 0) spawnWorker();
-    }
-
-    function refreshStatus() {
-      const st = document.getElementById('status');
-      const offArea = document.getElementById('offlineArea');
-      const offList = document.getElementById('offlineList');
-      const saveBtn = document.getElementById('saveAllBtn');
-      const failedCam = failed.filter(it => it.isCam && it.fileObj);
-
-      if (!isApple && failedCam.length > 0) {
-        offArea.style.display = 'block';
-        saveBtn.style.display = 'block';
-        saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
-        offList.textContent = '';
-        failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
-      } else {
-        offArea.style.display = 'none';
-        saveBtn.style.display = 'none';
-      }
-
-      if (activeWorkers > 0 || queue.length > 0) {
-        st.className = '';
-        st.innerHTML = '⚡ Uploading <b>' + totalDone + ' of ' + totalQueued + '</b> to Wedding Album...';
-      } else if (failed.length > 0) {
-        st.className = 'warn-box';
-        st.innerHTML = '📵 No connection — <b>' + failed.length + '</b> photo(s) saved safely in app & will auto-upload when signal returns!';
-        document.getElementById('retryBtn').style.display = 'block';
-      } else if (totalQueued > 0) {
-        st.className = '';
-        st.innerHTML = '✅ All <b>' + totalOk + '</b> file(s) saved to Wedding Album! Thank you!';
-      }
-    }
-
-    function buildFileObj(dataUrl, fileName) {
-      const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
-      for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
-      return new File([u8], fileName, { type: mime });
-    }
-
-    async function saveFilesToDevice(items) {
-      if (isApple) return;
-      items.forEach(it => {
-        const a = document.createElement('a');
-        a.href = toBlobUrl(it.dataUrl, it.fName);
-        a.download = it.fName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      });
-    }
-
-    async function saveOfflineBatch() {
-      const failedCam = failed.filter(it => it.isCam && it.fileObj);
-      if (!failedCam.length || isApple) return;
-      await saveFilesToDevice(failedCam);
-    }
-
-    async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
-      const res = await fetch(SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
-    }
-
-    async function spawnWorker() {
-      activeWorkers++;
-      try {
-        while (queue.length > 0) {
-          const it = queue.shift();
-          const f = it.file;
-          const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'Guest';
-          const fName = it.fName || (guest + '_' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
-          it.fName = fName;
-
-          if (!it.dataUrl && f) {
-            const isImg = f.type.startsWith('image/') && f.type !== 'image/gif';
-            it.dataUrl = (isImg && (it.f !== 'none' || it.o !== 'none')) ? await drawPhoto(f, it.f, it.o, '') : await readB64(f);
-            await saveToVault(it);
-          }
-
-          let sent = false;
-          for (let t = 1; t <= 2; t++) {
-            if (t > 1) await new Promise(r => setTimeout(r, 1500));
-            try {
-              const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
-              if (res && res.success) { sent = true; totalOk++; bumpSnapCounter(); popConfetti(); await removeFromVault(it.id); break; }
-            } catch (e) {}
-          }
-          if (!sent) failed.push(it);
-          totalDone++;
-          refreshStatus();
-        }
-      } finally {
-        activeWorkers--;
-        refreshStatus();
-      }
-    }
-    function drawPhoto(file, flt, ovl, note, missionTxt, propTxt, heartCfg) {
-      return new Promise(res => {
-        const rd = new FileReader();
-        rd.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
-            const putImg = (x, y, dw, dh) => { ctx.save(); if (flt !== 'none') ctx.filter = flt; ctx.drawImage(img, x, y, dw, dh); ctx.restore(); };
-            const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
-            const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-            const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
-
-            if (ovl === 'polaroid') {
-              const cleanNote = (note || '').trim();
-              const b = Math.round(m * 0.055), bot = Math.round(m * (cleanNote ? 0.27 : 0.22));
-              c.width = w + b * 2; c.height = h + b + bot;
-              ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height); putImg(b, b, w, h);
-              if (cleanNote) {
-                txt('"' + cleanNote + '"', c.width / 2, h + b + bot * 0.34, 'italic 700 ' + Math.round(bot * 0.20) + 'px Georgia, serif', '#111');
-                txt(TITLE, c.width / 2, h + b + bot * 0.62, 'italic 600 ' + Math.round(bot * 0.18) + 'px Georgia, serif', '#2c3e50');
-                txt(STAMP_LINE, c.width / 2, h + b + bot * 0.85, '600 ' + Math.round(bot * 0.13) + 'px sans-serif', '#666');
-              } else {
-                txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
-                txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
-              }
-            } else if (ovl === 'film') {
-              const bar = Math.round(h * 0.11); c.width = w; c.height = h + bar * 2;
-              ctx.fillStyle = '#111'; ctx.fillRect(0, 0, c.width, c.height); putImg(0, bar, w, h);
-              ctx.fillStyle = '#faf9f6';
-              const step = Math.round(bar * 0.75), hw = Math.round(step * 0.45), hh = Math.round(bar * 0.42);
-              for (let x = Math.round(step * 0.3); x < w - hw; x += step) { ctx.fillRect(x, Math.round(bar * 0.16), hw, hh); ctx.fillRect(x, h + bar + Math.round(bar * 0.42), hw, hh); }
-              txt(TITLE.toUpperCase() + ' • ' + STAMP_LINE, w / 2, h + bar + Math.round(bar * 0.28), '700 ' + Math.round(bar * 0.19) + 'px monospace', '#f39c12');
-            } else if (ovl === 'cam') {
-              c.width = w; c.height = h; putImg(0, 0, w, h);
-              const pad = Math.round(m * 0.06), len = Math.round(m * 0.08);
-              ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.006));
-              [[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(pt => {
-                ctx.beginPath(); ctx.moveTo(pt.at(0) + len * pt.at(2), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1)); ctx.lineTo(pt.at(0), pt.at(1) + len * pt.at(3)); ctx.stroke();
-              });
-              ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(pad + Math.round(m * 0.03), pad + Math.round(m * 0.03), Math.round(m * 0.016), 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(m * 0.032) + 'px monospace';
-             ctx.fillText('REC  ' + WEDDING_CONFIG.camDate + '  ' + TIME, pad + Math.round(m * 0.06), pad + Math.round(m * 0.042));
-              txt(TITLE.toUpperCase(), w / 2, h - pad - Math.round(m * 0.015), '700 ' + Math.round(m * 0.028) + 'px monospace', '#fff');
-                          } else if (ovl === 'heart') {
-              c.width = w; c.height = h;
-              const hc = heartCfg || { ox: 0, oy: 0, s: 0.56 };
-              ctx.fillStyle = '#ffe0e8'; ctx.fillRect(0, 0, w, h);
-              putImg(Math.round(w * (hc.ox || 0)), Math.round(h * (hc.oy || 0)), w, h);
-              ctx.save(); ctx.beginPath();
-              const cx = w * 0.5, cy = h * 0.44, s = m * hc.s;
-              ctx.moveTo(cx, cy + s * 0.85);
-              ctx.bezierCurveTo(cx - s * 1.4, cy + s * 0.1, cx - s * 0.75, cy - s * 0.95, cx, cy - s * 0.35);
-              ctx.bezierCurveTo(cx + s * 0.75, cy - s * 0.95, cx + s * 1.4, cy + s * 0.1, cx, cy + s * 0.85);
-              ctx.closePath();
-              ctx.strokeStyle = 'rgba(255, 182, 193, 0.9)'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008)); ctx.stroke();
-              ctx.rect(0, 0, w, h); ctx.fillStyle = 'rgba(255, 224, 232, 0.68)'; ctx.fill('evenodd');
-              ctx.restore();
-              txt('♥ ' + TITLE + ' ♥', w / 2, h - Math.round(m * 0.068), 'italic 700 ' + Math.round(m * 0.038) + 'px Georgia, serif', '#8e244d');
-              txt('♥ ' + STAMP_LINE + ' ♥', w / 2, h - Math.round(m * 0.03), '700 ' + Math.round(m * 0.025) + 'px sans-serif', '#8e244d');
-
- } else if (ovl === 'mugshot') {
-              const charges = ['OFFICIAL PARTY ANIMAL', 'GUILTY OF BAD DANCE MOVES', 'OPEN BAR REPEAT OFFENDER', 'STOLE THE DANCE FLOOR', 'TOO MUCH CHAMPAGNE', 'CAUGHT HAVING TOO MUCH FUN', 'DANCE FLOOR MENACE', 'UNSUPERVISED AT THE BAR'];
-              const charge = charges.at(Math.floor(Math.random() * charges.length));
-              const bot = Math.round(m * 0.28); c.width = w; c.height = h + bot; putImg(0, 0, w, h);
-              ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(2, Math.round(m * 0.003));
-              for (let y = Math.round(h * 0.12); y < h; y += Math.round(h * 0.12)) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-              ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, h, w, bot);
-              ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, Math.round(m * 0.005)); ctx.strokeRect(bot * 0.1, h + bot * 0.1, w - bot * 0.2, bot * 0.8);
-              txt(charge, w / 2, h + bot * 0.36, '800 ' + Math.round(bot * 0.17) + 'px monospace', '#fff');
-              txt(TITLE.toUpperCase(), w / 2, h + bot * 0.62, '700 ' + Math.round(bot * 0.13) + 'px monospace', '#f1c40f');
-              txt(STAMP_LINE, w / 2, h + bot * 0.84, '600 ' + Math.round(bot * 0.11) + 'px monospace', '#ddd');
-            } else if (ovl === 'wanted') {
-              const crimes = [
-                'FOR EXCESSIVE DANCING & BAR SHENANIGANS',
-                'FOR STEALING THE DANCE FLOOR SPOTLIGHT',
-                'FOR DANGEROUSLY BAD DANCE MOVES',
-                'FOR RAIDING THE CHAMPAGNE TOWER',
-                'FOR CAUSING UNCONTROLLED LAUGHTER',
-                'FOR REFUSING TO LEAVE THE DANCE FLOOR',
-                'FOR BEING TOO GLAM WITHOUT A PERMIT',
-                'FOR UNSUPERVISED OPEN BAR ACTIVITIES'
-              ];
-              const rewards = [
-                'REWARD: ONE MORE DRINK AT THE BAR',
-                'REWARD: TWO SHOTS OF TEQUILA',
-                'REWARD: EXTRA SLICE OF WEDDING CAKE',
-                'REWARD: VIP LATE-NIGHT SNACK PASS',
-                'REWARD: FREE ROUND FOR THE TABLE',
-                'REWARD: ONE ICE-COLD BEVERAGE',
-                'REWARD: UNLIMITED HIGH FIVES',
-                'REWARD: NEXT SONG REQUEST WITH THE DJ'
-              ];
-              const crime = crimes.at(Math.floor(Math.random() * crimes.length));
-              const reward = rewards.at(Math.floor(Math.random() * rewards.length));
-              const b = Math.round(m * 0.07), top = Math.round(m * 0.22), bot = Math.round(m * 0.28);
-              c.width = w + b * 2; c.height = h + top + bot;
-              ctx.fillStyle = '#e6d3a7'; ctx.fillRect(0, 0, c.width, c.height);
-              ctx.strokeStyle = '#4a2e15'; ctx.lineWidth = Math.max(4, Math.round(m * 0.008)); ctx.strokeRect(b * 0.4, b * 0.4, c.width - b * 0.8, c.height - b * 0.8);
-              putImg(b, top, w, h);
-              txt('WANTED', c.width / 2, top * 0.62, '900 ' + Math.round(top * 0.55) + 'px Georgia, serif', '#4a2e15');
-              txt(crime, c.width / 2, top * 0.88, '700 ' + Math.round(top * 0.115) + 'px Georgia, serif', '#4a2e15');
-              txt(reward, c.width / 2, h + top + bot * 0.34, '800 ' + Math.round(bot * 0.15) + 'px Georgia, serif', '#4a2e15');
-              txt(TITLE.toUpperCase(), c.width / 2, h + top + bot * 0.60, '700 ' + Math.round(bot * 0.125) + 'px Georgia, serif', '#6e4724');
-              txt(STAMP_LINE, c.width / 2, h + top + bot * 0.83, '600 ' + Math.round(bot * 0.11) + 'px Georgia, serif', '#6e4724');
-            } else {
-              c.width = w; c.height = h; putImg(0, 0, w, h);
-              if (ovl === 'stamp') {
-                const bh = Math.round(h * 0.18), g = ctx.createLinearGradient(0, h - bh, 0, h);
-                g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)');
-                ctx.fillStyle = g; ctx.fillRect(0, h - bh, w, bh);
-                ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = Math.round(m * 0.012);
-                txt(TITLE, w / 2, h - Math.round(m * 0.068), 'italic 600 ' + Math.round(m * 0.044) + 'px Georgia, serif', '#fff');
-                txt(STAMP_LINE, w / 2, h - Math.round(m * 0.032), '600 ' + Math.round(m * 0.025) + 'px sans-serif', '#fff');
-              }
-            }
-            if (missionTxt) {
-              ctx.save();
-              ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-              const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
-              const fontSize = Math.max(16, Math.round(m * 0.025));
-              ctx.font = '700 ' + fontSize + 'px sans-serif';
-            const label = '🎯 ' + cleanM;
-              const bh = Math.round(fontSize * 1.95), r = bh / 2;
-              const tw = Math.min(c.width * 0.88, ctx.measureText(label).width + bh * 1.2);
-              let topOffset = Math.round(m * 0.032);
-              if (ovl === 'wanted') topOffset = Math.round(m * 0.22 + m * 0.032);
-              else if (ovl === 'film') topOffset = Math.round(h * 0.11 + m * 0.032);
-              else if (ovl === 'cam') topOffset = Math.round(m * 0.115);
-              else if (ovl === 'polaroid') topOffset = Math.round(m * 0.055 + m * 0.032);
-              const bx = (c.width - tw) / 2, by = topOffset;
-              ctx.beginPath();
-              ctx.arc(bx + r, by + r, r, Math.PI * 0.5, Math.PI * 1.5);
-              ctx.arc(bx + tw - r, by + r, r, Math.PI * 1.5, Math.PI * 0.5);
-              ctx.closePath();
-              ctx.fillStyle = 'rgba(17, 17, 17, 0.82)'; ctx.fill();
-              ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.1)); ctx.stroke();
-              ctx.fillStyle = '#f5d76e'; ctx.textAlign = 'center';
-              ctx.fillText(label, c.width / 2, by + bh * 0.67, tw - bh * 0.8);
-              ctx.restore();
-            }
-                        if (propTxt) {
-              ctx.save();
-              ctx.shadowBlur = 6; ctx.shadowColor = 'rgba(0,0,0,0.45)';
-              const pSize = Math.max(22, Math.round(m * 0.048));
-              ctx.font = '800 ' + pSize + 'px sans-serif';
-              const pbH = Math.round(pSize * 1.75), pr = pbH / 2;
-              const pbW = ctx.measureText(propTxt).width + pbH * 1.1;
-              let py = c.height - pbH - Math.round(m * 0.14);
-              if (ovl === 'polaroid') py = h + Math.round(m * 0.055) - pbH - Math.round(m * 0.03);
-              else if (ovl === 'mugshot' || ovl === 'wanted') py = h - pbH - Math.round(m * 0.03);
-              else if (ovl === 'film') py = h + Math.round(h * 0.11) - pbH - Math.round(m * 0.03);
-              const px = c.width - pbW - Math.round(m * 0.045);
-              ctx.beginPath();
-              ctx.arc(px + pr, py + pr, pr, Math.PI * 0.5, Math.PI * 1.5);
-              ctx.arc(px + pbW - pr, py + pr, pr, Math.PI * 1.5, Math.PI * 0.5);
-              ctx.closePath();
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.fill();
-              ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(3, Math.round(pSize * 0.1)); ctx.stroke();
-              ctx.shadowBlur = 0;
-              ctx.fillStyle = '#111'; ctx.textAlign = 'center';
-              ctx.fillText(propTxt, px + pbW / 2, py + pbH * 0.68);
-              ctx.restore();
-            }
-            res(c.toDataURL('image/jpeg', 0.98));
-          };
-          img.onerror = () => res(e.target.result); img.src = e.target.result;
-        };
-        rd.readAsDataURL(file);
-      });
-    }
-        function drawNoteCard(msg, sender) {
-      const c = document.createElement('canvas'), ctx = c.getContext('2d');
-      const W = 1080, H = 1080;
-      c.width = W; c.height = H;
-      ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14; ctx.strokeRect(42, 42, W - 84, H - 84);
-      ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 3; ctx.strokeRect(64, 64, W - 128, H - 128);
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#9a7b1c'; ctx.font = '700 26px sans-serif';
-      ctx.fillText('💌 A NOTE FOR THE NEWLYWEDS 💌', W / 2, 148);
-      ctx.fillStyle = '#111'; ctx.font = 'italic 700 54px Georgia, serif';
-      ctx.fillText(TITLE, W / 2, 222);
-
-      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(280, 260); ctx.lineTo(800, 260); ctx.stroke();
-
-      ctx.fillStyle = '#222'; ctx.font = 'italic 38px Georgia, serif';
-      const words = msg.trim().split(/\s+/), lines = [];
-      let line = '';
-      words.forEach(w => {
-        const test = line ? line + ' ' + w : w;
-        if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = w; }
-        else line = test;
-      });
-      if (line) lines.push(line);
-      const lineH = 56, blockH = lines.length * lineH;
-      let startY = Math.max(350, (H - blockH) / 2 + 20);
-      lines.slice(0, 8).forEach((ln, idx) => ctx.fillText(ln, W / 2, startY + idx * lineH));
-
-      const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-      ctx.fillStyle = '#2c3e50'; ctx.font = '700 32px Georgia, serif';
-      ctx.fillText('— ' + (sender || 'A Wedding Guest'), W / 2, H - 175);
-      ctx.fillStyle = '#666'; ctx.font = '600 24px sans-serif';
-      ctx.fillText(DATE.toUpperCase() + ' • ' + TIME, W / 2, H - 125);
-      return c.toDataURL('image/jpeg', 0.96);
-    }
-
-    function popConfetti() {
-      const cols = ['#d4af37', '#f1c40f', '#ffffff', '#e74c3c', '#27ae60'];
-      for (let i = 0; i < 28; i++) {
-        const p = document.createElement('div');
-        p.style.cssText = 'position:fixed;top:-12px;left:' + (Math.random() * 100) + 'vw;width:8px;height:8px;background:' + cols.at(i % cols.length) + ';border-radius:2px;z-index:9999;pointer-events:none;transition:transform 1.4s ease-out,opacity 1.4s ease-out;';
-        document.body.appendChild(p);
-            requestAnimationFrame(() => {
-          p.style.transform = 'translate(' + ((Math.random() - 0.5) * 140) + 'px,' + (window.innerHeight + 30) + 'px) rotate(' + (Math.random() * 540) + 'deg)';
-          p.style.opacity = '0';
-        });
-        setTimeout(() => p.remove(), 1500);
-      }
-    }
-        function readB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
-      </script>
-</body>
-</html>
+activeMissionIdx = remaining.at(Math.floor(Math.random() * remaining.length));
+txtEl.textContent = MISSIONS.at(activeMissionIdx);
+btnEl.style.display = 'inline-block';
+}
+function takePolaroidNow() {
+missionInProgress = false;
+document.getElementById('camIn').click();
+}
+function startMissionSnap() {
+missionInProgress = true;
+document.getElementById('camIn').click();
+}
+function openMissionList() {
+const listEl = document.getElementById('missionListItems');
+listEl.textContent = '';
+MISSIONS.forEach((m, idx) => {
+const isDone = doneMissions.includes(idx);
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'btn ' + (isDone ? 'btn-sec' : '');
+btn.style.cssText = 'text-align:left;font-size:0.86rem;padding:10px 12px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (isDone ? 'opacity:0.6;background:#f4f4f4;border-color:#ccc;color:#555;' : '');
+const spanTxt = document.createElement('span');
+spanTxt.textContent = m;
+const badge = document.createElement('span');
+badge.style.cssText = 'flex-shrink:0;font-weight:800;font-size:0.78rem;';
+badge.textContent = isDone ? '✅ Done' : '📸 Snap';
+btn.appendChild(spanTxt);
+btn.appendChild(badge);
+if (!isDone) btn.onclick = () => selectMissionFromList(idx);
+listEl.appendChild(btn);
+});
+document.getElementById('missionListModal').style.display = 'flex';
+}
+function selectMissionFromList(idx) {
+document.getElementById('missionListModal').style.display = 'none';
+activeMissionIdx = idx;
+const txtEl = document.getElementById('missionText');
+if (txtEl) txtEl.textContent = MISSIONS.at(idx);
+startMissionSnap();
+}
+let guestSnapCount = 0;
+try { guestSnapCount = parseInt(localStorage.getItem('wSnapCount') || '0', 10) || 0; } catch (e) {}
+function bumpSnapCounter() {
+guestSnapCount++;
+try { localStorage.setItem('wSnapCount', String(guestSnapCount)); } catch (e) {}
+const badge = document.getElementById('snapBadge');
+if (badge) {
+badge.style.display = 'inline-block';
+badge.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!';
+}
+}
+pickNextMission();
+if (guestSnapCount > 0) { const sb = document.getElementById('snapBadge'); sb.style.display = 'inline-block'; sb.textContent = '🏆 ' + guestSnapCount + (guestSnapCount === 1 ? ' snap' : ' snaps') + ' shared tonight!'; }
+async function updatePolaroidNote() {
+if (!pendingReview || !pendingReview.rawFile) return;
+const noteVal = document.getElementById('polaroidNote').value;
+const dataUrl = await drawPolaroid(pendingReview.rawFile, noteVal, pendingReview.missionText || '');
+pendingReview.dataUrl = dataUrl;
+pendingReview.fileObj = buildFileObj(dataUrl, pendingReview.fName);
+document.getElementById('reviewImg').src = toBlobUrl(dataUrl, pendingReview.fName);
+}
+function openNoteModal() {
+document.getElementById('noteSender').value = nameEl.value.trim();
+document.getElementById('noteText').value = '';
+document.getElementById('noteModal').style.display = 'flex';
+}
+function submitWeddingNote() {
+const msg = document.getElementById('noteText').value.trim();
+if (!msg) { document.getElementById('noteText').focus(); return; }
+const sender = document.getElementById('noteSender').value.trim() || nameEl.value.trim() || 'A Wedding Guest';
+document.getElementById('noteModal').style.display = 'none';
+const dataUrl = drawNoteCard(msg, sender);
+const safeSender = sender.replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
+const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
+const fName = safeSender + 'note' + Date.now() + '.jpg';
+const item = { id: id, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: false, fileObj: buildFileObj(dataUrl, fName) };
+if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+totalQueued++;
+saveToVault(item);
+queue.push(item);
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+async function previewCaptured(files) {
+if (!files.length) return;
+const file = files.item(0);
+const st = document.getElementById('status');
+st.className = '';
+st.textContent = '✨ Preparing Polaroid...';
+const noteBox = document.getElementById('polaroidNote');
+noteBox.value = '';
+const activeMissionText = (missionInProgress && activeMissionIdx !== -1) ? MISSIONS.at(activeMissionIdx) : '';
+const dataUrl = await drawPolaroid(file, '', activeMissionText);
+const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
+const id = Date.now() + '' + Math.random().toString(36).slice(2, 7);
+const fName = guest + 'polaroid' + Date.now() + '.jpg';
+pendingReview = { id: id, rawFile: file, dataUrl: dataUrl, fName: fName, mimeType: 'image/jpeg', isCam: true, isMission: missionInProgress, missionText: activeMissionText, fileObj: buildFileObj(dataUrl, fName) };
+missionInProgress = false;
+st.textContent = '';
+document.getElementById('reviewImg').src = toBlobUrl(dataUrl, fName);
+document.getElementById('reviewBox').style.display = 'block';
+document.getElementById('mainBtns').style.display = 'none';
+}
+function confirmReview(alsoSaveToPhone) {
+if (!pendingReview) return;
+const item = pendingReview;
+delete item.rawFile;
+pendingReview = null;
+document.getElementById('reviewBox').style.display = 'none';
+document.getElementById('mainBtns').style.display = 'block';
+if (item.isMission && activeMissionIdx !== -1 && !doneMissions.includes(activeMissionIdx)) {
+doneMissions.push(activeMissionIdx);
+try { localStorage.setItem('wDoneMissions', JSON.stringify(doneMissions)); } catch (e) {}
+pickNextMission();
+}
+if (alsoSaveToPhone && !isApple) saveFilesToDevice([item]);
+if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+totalQueued++;
+saveToVault(item);
+if (!alsoSaveToPhone && !isApple) saveToHistory(item);
+queue.push(item);
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+function retakeReview() {
+const wasMission = pendingReview ? pendingReview.isMission : false;
+pendingReview = null;
+document.getElementById('reviewBox').style.display = 'none';
+document.getElementById('mainBtns').style.display = 'block';
+refreshStatus();
+missionInProgress = wasMission;
+document.getElementById('camIn').click();
+}
+function enqueueGallery(files) {
+if (!files.length) return;
+if (activeWorkers === 0 && queue.length === 0 && failed.length === 0) { totalQueued = 0; totalDone = 0; totalOk = 0; }
+Array.from(files).forEach((file, idx) => {
+const id = Date.now() + '' + Math.random().toString(36).slice(2, 7) + '' + idx;
+queue.push({ id: id, file: file, mimeType: file.type || 'image/jpeg', isCam: false, seq: ++totalQueued + '_' + idx });
+});
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+function retryFailed() {
+if (!failed.length) return;
+const retryItems = failed.splice(0, failed.length);
+totalDone = Math.max(0, totalDone - retryItems.length);
+retryItems.forEach(it => queue.push(it));
+document.getElementById('retryBtn').style.display = 'none';
+refreshStatus();
+while (activeWorkers < 3 && queue.length > 0) spawnWorker();
+}
+function refreshStatus() {
+const st = document.getElementById('status');
+const offArea = document.getElementById('offlineArea');
+const offList = document.getElementById('offlineList');
+const saveBtn = document.getElementById('saveAllBtn');
+const failedCam = failed.filter(it => it.isCam && it.fileObj);
+if (!isApple && failedCam.length > 0) {
+offArea.style.display = 'block';
+saveBtn.style.display = 'block';
+saveBtn.textContent = failedCam.length > 1 ? '📲 Save All (' + failedCam.length + ') Queued Photos to Phone' : '📲 Save Queued Photo to Phone';
+offList.textContent = '';
+failedCam.forEach(it => { const img = document.createElement('img'); img.src = toBlobUrl(it.dataUrl, it.fName); offList.appendChild(img); });
+} else {
+offArea.style.display = 'none';
+saveBtn.style.display = 'none';
+}
+if (activeWorkers > 0 || queue.length > 0) {
+st.className = '';
+st.innerHTML = '⚡ Uploading ' + totalDone + ' of ' + totalQueued + ' to Wedding Album...';
+} else if (failed.length > 0) {
+st.className = 'warn-box';
+st.innerHTML = '📵 No connection — ' + failed.length + ' photo(s) saved safely in app & will auto-upload when signal returns!';
+document.getElementById('retryBtn').style.display = 'block';
+} else if (totalQueued > 0) {
+st.className = '';
+st.innerHTML = '✅ All ' + totalOk + ' file(s) saved to Wedding Album! Thank you!';
+}
+}
+function buildFileObj(dataUrl, fileName) {
+const parts = dataUrl.split(','), mime = parts.at(0).match(/:(.*?);/).at(1), raw = atob(parts.at(1)), u8 = new Uint8Array(raw.length);
+for (let j = 0; j < raw.length; j++) u8.set([raw.charCodeAt(j)], j);
+return new File([u8], fileName, { type: mime });
+}
+async function saveFilesToDevice(items) {
+if (isApple) return;
+items.forEach(it => {
+const a = document.createElement('a');
+a.href = toBlobUrl(it.dataUrl, it.fName);
+a.download = it.fName;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+});
+}
+async function saveOfflineBatch() {
+const failedCam = failed.filter(it => it.isCam && it.fileObj);
+if (!failedCam.length || isApple) return;
+await saveFilesToDevice(failedCam);
+}
+async function sendPhotoToDrive(dataUrl, fileName, mimeType) {
+const res = await fetch(SCRIPT_URL, {
+method: 'POST',
+headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+body: JSON.stringify({ data: dataUrl, fileName: fileName, mimeType: mimeType })
+});
+if (!res.ok) throw new Error('HTTP ' + res.status);
+return await res.json();
+}
+async function spawnWorker() {
+activeWorkers++;
+try {
+while (queue.length > 0) {
+const it = queue.shift();
+const f = it.file;
+const guest = nameEl.value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'Guest';
+const fName = it.fName || (guest + '' + (f && f.name === 'image.jpg' ? 'photo_' + Date.now() + '_' + it.seq + '.jpg' : (f ? f.name : 'photo.jpg')));
+it.fName = fName;
+if (!it.dataUrl && f) {
+it.dataUrl = await readB64(f);
+await saveToVault(it);
+}
+let sent = false;
+for (let t = 1; t <= 2; t++) {
+if (t > 1) await new Promise(r => setTimeout(r, 1500));
+try {
+const res = await sendPhotoToDrive(it.dataUrl, fName, it.mimeType);
+if (res && res.success) { sent = true; totalOk++; bumpSnapCounter(); popConfetti(); await removeFromVault(it.id); break; }
+} catch (e) {}
+}
+if (!sent) failed.push(it);
+totalDone++;
+refreshStatus();
+}
+} finally {
+activeWorkers--;
+refreshStatus();
+}
+}
+function drawPolaroid(file, note, missionTxt) {
+return new Promise(res => {
+const rd = new FileReader();
+rd.onload = e => {
+const img = new Image();
+img.onload = () => {
+const c = document.createElement('canvas'), ctx = c.getContext('2d'), w = img.width, h = img.height, m = Math.min(w, h);
+const txt = (s, x, y, font, col) => { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(s, x, y); };
+const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+const STAMP_LINE = DATE.toUpperCase() + ' • ' + TIME;
+const cleanNote = (note || '').trim();
+const b = Math.round(m * 0.055), bot = Math.round(m * (cleanNote ? 0.27 : 0.22));
+c.width = w + b * 2; c.height = h + b + bot;
+ctx.fillStyle = '#fdfcf9'; ctx.fillRect(0, 0, c.width, c.height);
+ctx.save();
+ctx.filter = 'contrast(1.06) saturate(1.12)';
+ctx.drawImage(img, b, b, w, h);
+ctx.restore();
+if (cleanNote) {
+txt('"' + cleanNote + '"', c.width / 2, h + b + bot * 0.34, 'italic 700 ' + Math.round(bot * 0.20) + 'px Georgia, serif', '#111');
+txt(TITLE, c.width / 2, h + b + bot * 0.62, 'italic 600 ' + Math.round(bot * 0.18) + 'px Georgia, serif', '#2c3e50');
+txt(STAMP_LINE, c.width / 2, h + b + bot * 0.85, '600 ' + Math.round(bot * 0.13) + 'px sans-serif', '#666');
+} else {
+txt(TITLE, c.width / 2, h + b + bot * 0.45, 'italic 600 ' + Math.round(bot * 0.28) + 'px Georgia, serif', '#2c3e50');
+txt(STAMP_LINE, c.width / 2, h + b + bot * 0.76, '600 ' + Math.round(bot * 0.17) + 'px sans-serif', '#666');
+}
+if (missionTxt) {
+ctx.save();
+ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+const cleanM = missionTxt.replace(/^[^\w\s]+/, '').trim().toUpperCase();
+const fontSize = Math.max(16, Math.round(m * 0.025));
+ctx.font = '700 ' + fontSize + 'px sans-serif';
+const label = '🎯 ' + cleanM;
+const bh = Math.round(fontSize * 1.95), r = bh / 2;
+const tw = Math.min(c.width * 0.88, ctx.measureText(label).width + bh * 1.2);
+const bx = (c.width - tw) / 2, by = Math.round(b + m * 0.032);
+ctx.beginPath();
+ctx.arc(bx + r, by + r, r, Math.PI * 0.5, Math.PI * 1.5);
+ctx.arc(bx + tw - r, by + r, r, Math.PI * 1.5, Math.PI * 0.5);
+ctx.closePath();
+ctx.fillStyle = 'rgba(17, 17, 17, 0.82)'; ctx.fill();
+ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.1)); ctx.stroke();
+ctx.fillStyle = '#f5d76e'; ctx.textAlign = 'center';
+ctx.fillText(label, c.width / 2, by + bh * 0.67, tw - bh * 0.8);
+ctx.restore();
+}
+res(c.toDataURL('image/jpeg', 0.98));
+};
+img.onerror = () => res(e.target.result); img.src = e.target.result;
+};
+rd.readAsDataURL(file);
+});
+}
+function drawNoteCard(msg, sender) {
+const c = document.createElement('canvas'), ctx = c.getContext('2d');
+const W = 1080, H = 1080;
+c.width = W; c.height = H;
+ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, W, H);
+ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14; ctx.strokeRect(42, 42, W - 84, H - 84);
+ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 3; ctx.strokeRect(64, 64, W - 128, H - 128);
+ctx.textAlign = 'center';
+ctx.fillStyle = '#9a7b1c'; ctx.font = '700 26px sans-serif';
+ctx.fillText('💌 A NOTE FOR THE NEWLYWEDS 💌', W / 2, 148);
+ctx.fillStyle = '#111'; ctx.font = 'italic 700 54px Georgia, serif';
+ctx.fillText(TITLE, W / 2, 222);
+ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(280, 260); ctx.lineTo(800, 260); ctx.stroke();
+ctx.fillStyle = '#222'; ctx.font = 'italic 38px Georgia, serif';
+const words = msg.trim().split(/\s+/), lines = [];
+let line = '';
+words.forEach(w => {
+const test = line ? line + ' ' + w : w;
+if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = w; }
+else line = test;
+});
+if (line) lines.push(line);
+const lineH = 56, blockH = lines.length * lineH;
+let startY = Math.max(350, (H - blockH) / 2 + 20);
+lines.slice(0, 8).forEach((ln, idx) => ctx.fillText(ln, W / 2, startY + idx * lineH));
+const TIME = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+ctx.fillStyle = '#2c3e50'; ctx.font = '700 32px Georgia, serif';
+ctx.fillText('— ' + (sender || 'A Wedding Guest'), W / 2, H - 175);
+ctx.fillStyle = '#666'; ctx.font = '600 24px sans-serif';
+ctx.fillText(DATE.toUpperCase() + ' • ' + TIME, W / 2, H - 125);
+return c.toDataURL('image/jpeg', 0.96);
+}
+function popConfetti() {
+const cols = ['#d4af37', '#f1c40f', '#ffffff', '#e74c3c', '#27ae60'];
+for (let i = 0; i < 28; i++) {
+const p = document.createElement('div');
+p.style.cssText = 'position:fixed;top:-12px;left:' + (Math.random() * 100) + 'vw;width:8px;height:8px;background:' + cols.at(i % cols.length) + ';border-radius:2px;z-index:9999;pointer-events:none;transition:transform 1.4s ease-out,opacity 1.4s ease-out;';
+document.body.appendChild(p);
+requestAnimationFrame(() => {
+p.style.transform = 'translate(' + ((Math.random() - 0.5) * 140) + 'px,' + (window.innerHeight + 30) + 'px) rotate(' + (Math.random() * 540) + 'deg)';
+p.style.opacity = '0';
+});
+setTimeout(() => p.remove(), 1500);
+}
+}
