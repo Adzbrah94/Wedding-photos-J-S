@@ -411,31 +411,24 @@
     setInterval(() => { if (failed.length > 0 && activeWorkers === 0 && navigator.onLine !== false) retryFailed(); }, 10000);
 
     const MISSIONS = [
-      '🥂 Cheers with the person sitting next to you!',
+      '🥂 Cheers with the person sitting near you!',
       '💃 Capture the best dance move on the floor!',
-      '😂 Catch someone mid-laugh!',
       '👗 Show off your wedding outfit!',
       '💍 Snap a photo with the Bride or Groom!',
-      '👴👵 Get a sweet photo with the grandparents!',
-      '🍹 Show us what you are drinking right now!',
+      '👴👵 Get a sweet photo with the parents!',
       '🤝 Take a selfie with someone you just met tonight!',
       '🕶️ Strike your best party pose!',
       '🎂 Capture the wedding cake or dessert table!',
-      '🎤 Snap a photo during the speeches!',
       '👨‍👩‍👧‍👦 Get the whole table together in one shot!',
-      '👞 Show off your dancing shoes!',
-      '❤️ Recreate a romantic movie pose!',
       '🥳 Catch the wildest table at the reception!',
-      '📸 Take a group selfie using the Polaroid frame!',
+      '📸 Take a group selfie',
       '🌸 Capture your favourite floral arrangement or table decor!',
-      '🥂 Snap a photo of someone giving a toast!',
       '👶 Get a cute photo of the youngest guest at the wedding!',
-      '🕺 Catch a mid-air jump or epic spin on the dance floor!',
-      '🎶 Snap a selfie with the DJ or band in the background!',
       '🍽️ Show off your meal before digging in!',
-      '😘 Capture a couple sharing a kiss or slow dance!',
+      '😘 Capture a couple sharing a kiss',
       '🎩 Take a classy portrait with your tablemates!',
       '🌙 Snap a late-night party selfie before heading home!'
+      '🤝 Take a selfie with someone you dont know!',
     ];
     let doneMissions = [];
     try { doneMissions = JSON.parse(localStorage.getItem('wDoneMissions') || '[]'); } catch (e) {}
