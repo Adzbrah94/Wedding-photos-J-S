@@ -711,7 +711,12 @@
               if (res && res.success) { sent = true; totalOk++; bumpSnapCounter(); popConfetti(); await removeFromVault(it.id); break; }
             } catch (e) {}
           }
-          if (!sent) failed.push(it);
+                 if (!sent) {
+            failed.push(it);
+            if ('serviceWorker' in navigator && 'SyncManager' in window) {
+              navigator.serviceWorker.ready.then(reg => reg.sync.register('upload-wedding-photos')).catch(() => {});
+            }
+          }
           totalDone++;
           refreshStatus();
         }
