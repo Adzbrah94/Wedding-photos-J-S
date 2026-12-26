@@ -1,4 +1,4 @@
-const CACHE_NAME = 'js-wedding-v25';
+const CACHE_NAME = 'js-wedding-v65';
 const ASSETS = [
   './',
   './index.html',
