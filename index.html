@@ -154,9 +154,8 @@
   <div id="reviewBox">
     <img id="reviewImg" alt="Photo Preview">
         <input type="text" id="polaroidNote" class="name-input" maxlength="45" placeholder="Add a short Polaroid note (optional)..." oninput="updatePolaroidNote()" style="display:none;margin-bottom:9px;">
-        <div id="heartControls" style="display:none;background:#fff5f8;border:1.5px solid #f4a4b8;border-radius:8px;padding:8px 10px;margin-bottom:9px;">
-      <div style="font-size:0.78rem;font-weight:700;color:#8e244d;margin-bottom:4px;">💕 Drag photo to move heart • Slide to resize</div>
-      <input type="range" id="heartSizeSlider" min="0.25" max="0.85" step="0.03" value="0.56" oninput="updateHeartSize(this.value)" style="width:100%;accent-color:#8e244d;">
+          <div id="heartControls" style="display:none;background:#fff5f8;border:1.5px solid #f4a4b8;border-radius:8px;padding:7px 10px;margin-bottom:9px;">
+      <div style="font-size:0.78rem;font-weight:700;color:#8e244d;">💕 Drag photo to center inside the heart</div>
     </div>
     <button type="button" class="btn" onclick="confirmReview(false)">☁️ Save to Wedding Album</button>
     <button type="button" id="saveBothBtn" class="btn btn-both" onclick="confirmReview(true)">📲 Save to Wedding Album & Phone</button>
@@ -556,12 +555,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
     let heartPos = { ox: 0, oy: 0, s: 0.56 };
     let heartDragging = false;
     let dragStart = { x: 0, y: 0, ox: 0, oy: 0 };
-
-    function updateHeartSize(val) {
-      heartPos.s = parseFloat(val);
-      refreshPreviewCanvas();
-    }
-
+    
     (function bindHeartDrag() {
       const imgEl = document.getElementById('reviewImg');
       if (!imgEl) return;
@@ -649,8 +643,7 @@ btn.classList.add('active'); curF = btn.dataset.f; curO = btn.dataset.o;
 
       selectedProp = '';
            heartPos = { ox: 0, oy: 0, s: 0.56 };
-      const slider = document.getElementById('heartSizeSlider');
-      if (slider) slider.value = '0.56';
+
       document.getElementById('heartControls').style.display = (ovl === 'heart') ? 'block' : 'none';
 
       const noteBox = document.getElementById('polaroidNote');
